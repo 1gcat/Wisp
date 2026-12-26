@@ -229,21 +229,18 @@ impl UpdateManager {
             *guard = UpdateState::Checking;
         }
 
-        let outcome = fetch_latest_manifest(
-            &self.client,
-            &self.manifest_urls,
-            &self.current_version,
-        )
-        .await
-        .and_then(|manifest| {
-            evaluate_manifest_with_url_policy(
-                &manifest,
-                &self.current_version,
-                self.install_kind,
-                self.arch_label,
-                self.allow_loopback_http,
-            )
-        });
+        let outcome =
+            fetch_latest_manifest(&self.client, &self.manifest_urls, &self.current_version)
+                .await
+                .and_then(|manifest| {
+                    evaluate_manifest_with_url_policy(
+                        &manifest,
+                        &self.current_version,
+                        self.install_kind,
+                        self.arch_label,
+                        self.allow_loopback_http,
+                    )
+                });
 
         let next_state = match outcome {
             Ok(ManifestCheckOutcome::UpToDate) => {

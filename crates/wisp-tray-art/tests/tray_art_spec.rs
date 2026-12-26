@@ -1,9 +1,12 @@
-use wisp_core::model::{
-    ResolvedTheme, TemperatureUnit, ThermalStage, TrayMetricMode, TrayStyleId,
-};
+use wisp_core::model::{ResolvedTheme, TemperatureUnit, ThermalStage, TrayMetricMode, TrayStyleId};
 use wisp_tray_art::{TrayRenderInput, render_tray_icon, stage_rgb};
 
-fn sample_input(cpu_u: f32, cpu_t: Option<f32>, gpu_u: Option<f32>, gpu_t: Option<f32>) -> TrayRenderInput {
+fn sample_input(
+    cpu_u: f32,
+    cpu_t: Option<f32>,
+    gpu_u: Option<f32>,
+    gpu_t: Option<f32>,
+) -> TrayRenderInput {
     TrayRenderInput {
         cpu_usage_percent: cpu_u,
         cpu_temp_c: cpu_t,
@@ -28,7 +31,13 @@ fn all_five_styles_render_valid_non_empty_rgba_at_multiple_sizes() {
             assert_eq!(buf.width, size);
             assert_eq!(buf.height, size);
             assert_eq!(buf.rgba.len(), (size * size * 4) as usize);
-            let visible_pixels = buf.rgba.as_chunks::<4>().0.iter().filter(|px| px[3] > 20).count();
+            let visible_pixels = buf
+                .rgba
+                .as_chunks::<4>()
+                .0
+                .iter()
+                .filter(|px| px[3] > 20)
+                .count();
             assert!(
                 visible_pixels > (size * size) as usize / 8,
                 "style {style:?} at {size}px drew too few visible pixels ({visible_pixels})"
@@ -67,8 +76,14 @@ fn every_style_reacts_visibly_across_thermal_and_load_stages() {
         let a = render_tray_icon(style, &cool_idle, 64);
         let b = render_tray_icon(style, &warm_mid, 64);
         let c = render_tray_icon(style, &critical_max, 64);
-        assert!(pixel_diff_bytes(&a.rgba, &b.rgba) > 100, "{style:?}: cool vs warm unchanged");
-        assert!(pixel_diff_bytes(&b.rgba, &c.rgba) > 100, "{style:?}: warm vs critical unchanged");
+        assert!(
+            pixel_diff_bytes(&a.rgba, &b.rgba) > 100,
+            "{style:?}: cool vs warm unchanged"
+        );
+        assert!(
+            pixel_diff_bytes(&b.rgba, &c.rgba) > 100,
+            "{style:?}: warm vs critical unchanged"
+        );
     }
 }
 

@@ -1,0 +1,203 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+  workflow_dispatch:
+    inputs:
+      skip_release:
+        description: "Build artifacts only (skip publishing GitHub Release)"
+        required: false
+        default: true
+        type: boolean
+      tag:
+        description: "Version tag (e.g. v0.1.0); defaults to git tag or Cargo.toml version"
+        required: false
+        type: string
+
+permissions:
+  contents: write
+  actions: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    name: Prepare Version & Changelog
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.meta.outputs.VERSION }}
+      tag: ${{ steps.meta.outputs.TAG }}
+      is_prerelease: ${{ steps.meta.outputs.IS_PRERELEASE }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Resolve and validate version
+        id: meta
+        shell: bash
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          CARGO_VERSION="$(python3 -c 'import tomllib; print(tomllib.load(open("Cargo.toml", "rb"))["workspace"]["package"]["version"])')"
+          if [ -n "$INPUT_TAG" ]; then
+            VERSION="${INPUT_TAG#v}"
+          elif [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            VERSION="${GITHUB_REF#refs/tags/v}"
+          else
+            VERSION="${CARGO_VERSION}"
+          fi
+          if [ "$VERSION" != "$CARGO_VERSION" ]; then
+            echo "::error::Tag version v${VERSION} does not match Cargo.toml (${CARGO_VERSION})."
+            exit 1
+          fi
+          IS_PRE="false"
+          if [[ "${VERSION%%+*}" == *-* ]]; then IS_PRE="true"; fi
+          {
+            echo "VERSION=${VERSION}"
+            echo "TAG=v${VERSION}"
+            echo "IS_PRERELEASE=${IS_PRE}"
+          } >> "$GITHUB_OUTPUT"
+
+  build-windows:
+    name: Build Windows (${{ matrix.arch }})
+    needs: [prepare]
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x64
+            target: x86_64-pc-windows-msvc
+          - arch: arm64
+            target: aarch64-pc-windows-msvc
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: stable
+          targets: ${{ matrix.target }}
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: release-win-${{ matrix.arch }}
+          workspaces: |
+            . -> target
+            xtask -> xtask/target
+
+      - name: Install Inno Setup 6
+        shell: pwsh
+        run: choco install innosetup --no-progress -y
+
+      - name: Build installer & portable packages
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $env:Path += ";C:\Program Files (x86)\Inno Setup 6"
+          cargo xtask build-all --arch ${{ matrix.arch }}
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-windows-${{ matrix.arch }}
+          path: |
+            Wisp-*-windows-${{ matrix.arch }}-setup.exe
+            Wisp-*-windows-${{ matrix.arch }}-portable.zip
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    name: Generate latest.json & Publish Release
+    needs: [prepare, build-windows]
+    runs-on: ubuntu-latest
+    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.skip_release == false)
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: release-windows-*
+          merge-multiple: true
+          path: dist
+
+      - name: Generate latest.json update manifest
+        shell: bash
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+          TAG: ${{ needs.prepare.outputs.tag }}
+          IS_PRERELEASE: ${{ needs.prepare.outputs.is_prerelease }}
+          REPO_PATH: ${{ github.repository }}
+        run: |
+          python3 - <<'PY'
+          import datetime, hashlib, json, os
+          from pathlib import Path
+
+          dist = Path("dist")
+          version = os.environ["VERSION"]
+          tag = os.environ["TAG"]
+          prerelease = os.environ["IS_PRERELEASE"].lower() == "true"
+          repo = os.environ["REPO_PATH"]
+
+          expected = {
+              "windows-x64-installer": f"Wisp-{version}-windows-x64-setup.exe",
+              "windows-arm64-installer": f"Wisp-{version}-windows-arm64-setup.exe",
+              "windows-x64-portable": f"Wisp-{version}-windows-x64-portable.zip",
+              "windows-arm64-portable": f"Wisp-{version}-windows-arm64-portable.zip",
+          }
+          assets = {}
+          for key, filename in expected.items():
+              p = dist / filename
+              if not p.is_file():
+                  raise SystemExit(f"missing artifact: {p}")
+              h = hashlib.sha256()
+              with p.open("rb") as fh:
+                  for chunk in iter(lambda: fh.read(1024 * 1024), b""):
+                      h.update(chunk)
+              assets[key] = {
+                  "name": filename,
+                  "url": f"https://github.com/{repo}/releases/download/{tag}/{filename}",
+                  "size": p.stat().st_size,
+                  "sha256": h.hexdigest(),
+              }
+
+          notes = (
+              f"## Wisp {tag}\n\n"
+              "### Artifacts\n"
+              "- **Installer (`*-setup.exe`)**: Inno Setup 6 installer storing settings in `%USERPROFILE%\\.Wisp` with one-click in-app auto-updates.\n"
+              "- **Portable (`*-portable.zip`)**: Extract-and-run archive storing settings alongside `Wisp.exe`.\n"
+          )
+          manifest = {
+              "schema_version": 1,
+              "version": version,
+              "tag_name": tag,
+              "prerelease": prerelease,
+              "published_at": datetime.datetime.now(datetime.timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z"),
+              "release_url": f"https://github.com/{repo}/releases/tag/{tag}",
+              "notes": notes,
+              "assets": assets,
+          }
+          (dist / "latest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+          (dist / "release_notes.txt").write_text(notes, encoding="utf-8")
+          PY
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: ${{ needs.prepare.outputs.tag }}
+          name: Wisp ${{ needs.prepare.outputs.tag }}
+          body_path: dist/release_notes.txt
+          files: |
+            dist/*.exe
+            dist/*.zip
+            dist/latest.json
+          draft: false
+          prerelease: ${{ needs.prepare.outputs.is_prerelease == 'true' }}
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

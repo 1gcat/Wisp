@@ -35,7 +35,7 @@ use crate::views::{
 /// Desktop application ID for Windows taskbar, single-instance lock, and tray identity.
 pub const APP_ID: &str = "io.1gcat.Wisp";
 pub const WINDOW_WIDTH: f32 = 860.0;
-pub const WINDOW_HEIGHT: f32 = 620.0;
+pub const WINDOW_HEIGHT: f32 = 578.0;
 const HISTORY_CAPACITY: usize = 60;
 
 /// Live background runtime shared across telemetry, theme watcher, and updater tasks.
@@ -70,7 +70,12 @@ pub struct WispApp {
     live_tray_icon: Bitmap,
     style_previews: Vec<(TrayStyleId, Bitmap)>,
     last_preview_key: Option<(PreviewStage, TrayMetricMode, ResolvedTheme, u64)>,
-    last_tray_menu_key: Option<(bool, TrayStyleId, wisp_core::model::Language, Option<String>)>,
+    last_tray_menu_key: Option<(
+        bool,
+        TrayStyleId,
+        wisp_core::model::Language,
+        Option<String>,
+    )>,
     last_tray_tooltip: String,
     tray: Option<Tray>,
     tray_initialized: bool,
@@ -602,45 +607,42 @@ impl App for WispApp {
         let t = ui.theme();
         let mut actions = UiActions::default();
 
-        ui.column()
-            .fill()
-            .bg(t.background)
-            .children(|ui| {
-                let ctx = ViewContext {
-                    i18n,
-                    resolved_theme: resolved,
-                    paths: &self.paths,
-                    snapshot: &self.snapshot,
-                    cpu_history: &self.cpu_history,
-                    gpu_history: &self.gpu_history,
-                    update_state: &self.update_state,
-                    brand_icon: &self.brand_icon,
-                    live_tray_icon: &self.live_tray_icon,
-                    style_previews: &self.style_previews,
-                    pawnio_detected: self.pawnio_detected,
-                    hwinfo_active: self.hwinfo_active,
-                };
+        ui.column().fill().bg(t.background).children(|ui| {
+            let ctx = ViewContext {
+                i18n,
+                resolved_theme: resolved,
+                paths: &self.paths,
+                snapshot: &self.snapshot,
+                cpu_history: &self.cpu_history,
+                gpu_history: &self.gpu_history,
+                update_state: &self.update_state,
+                brand_icon: &self.brand_icon,
+                live_tray_icon: &self.live_tray_icon,
+                style_previews: &self.style_previews,
+                pawnio_detected: self.pawnio_detected,
+                hwinfo_active: self.hwinfo_active,
+            };
 
-                render_header(ui, &ctx, &mut self.tab, &mut self.config, &mut actions);
+            render_header(ui, &ctx, &mut self.tab, &mut self.config, &mut actions);
 
-                match self.tab {
-                    ActiveTab::Monitor => {
-                        render_monitor_view(ui, &ctx, &mut self.tab, &mut self.config, &mut actions);
-                    }
-                    ActiveTab::Appearance => {
-                        render_appearance_view(
-                            ui,
-                            &ctx,
-                            &mut self.config,
-                            &mut self.preview_stage,
-                            &mut actions,
-                        );
-                    }
-                    ActiveTab::SensorsUpdates => {
-                        render_sensors_updates_view(ui, &ctx, &mut self.config, &mut actions);
-                    }
+            match self.tab {
+                ActiveTab::Monitor => {
+                    render_monitor_view(ui, &ctx, &mut self.tab, &mut self.config, &mut actions);
                 }
-            });
+                ActiveTab::Appearance => {
+                    render_appearance_view(
+                        ui,
+                        &ctx,
+                        &mut self.config,
+                        &mut self.preview_stage,
+                        &mut actions,
+                    );
+                }
+                ActiveTab::SensorsUpdates => {
+                    render_sensors_updates_view(ui, &ctx, &mut self.config, &mut actions);
+                }
+            }
+        });
 
         self.apply_ui_actions(actions);
 
@@ -765,17 +767,20 @@ impl App for WispApp {
     }
 }
 
-/// Renders Wisp's signature glowing icon bitmap for the window titlebar & header emblem.
+/// Loads Wisp's official brand icon (`assets/icon.png`) for window titlebar & header emblem.
 #[must_use]
 pub fn render_brand_icon_bitmap() -> Bitmap {
-    let input = TrayRenderInput {
-        cpu_usage_percent: 62.0,
-        cpu_temp_c: Some(42.0),
-        gpu_usage_percent: Some(54.0),
-        gpu_temp_c: Some(72.0),
-        metric_mode: TrayMetricMode::CpuAndGpu,
-        temp_unit: wisp_core::model::TemperatureUnit::Celsius,
-        taskbar_theme: ResolvedTheme::Dark,
-    };
-    render_tray_bitmap(TrayStyleId::WispFlame, &input, 64)
+    const LOGO_PNG: &[u8] = include_bytes!("../../../assets/icon.png");
+    Bitmap::from_png(LOGO_PNG).unwrap_or_else(|_| {
+        let input = TrayRenderInput {
+            cpu_usage_percent: 62.0,
+            cpu_temp_c: Some(42.0),
+            gpu_usage_percent: Some(54.0),
+            gpu_temp_c: Some(72.0),
+            metric_mode: TrayMetricMode::CpuAndGpu,
+            temp_unit: wisp_core::model::TemperatureUnit::Celsius,
+            taskbar_theme: ResolvedTheme::Dark,
+        };
+        render_tray_bitmap(TrayStyleId::WispFlame, &input, 64)
+    })
 }

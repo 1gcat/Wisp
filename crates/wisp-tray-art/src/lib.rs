@@ -128,10 +128,18 @@ fn downsample_2x_and_unpremultiply(src: &[u8], src_w: u32, dst_size: u32) -> Vec
             let p01 = &src[sy1 + sx0..sy1 + sx0 + 4];
             let p11 = &src[sy1 + sx1..sy1 + sx1 + 4];
 
-            let pr = (u32::from(p00[0]) + u32::from(p10[0]) + u32::from(p01[0]) + u32::from(p11[0]) + 2) / 4;
-            let pg = (u32::from(p00[1]) + u32::from(p10[1]) + u32::from(p01[1]) + u32::from(p11[1]) + 2) / 4;
-            let pb = (u32::from(p00[2]) + u32::from(p10[2]) + u32::from(p01[2]) + u32::from(p11[2]) + 2) / 4;
-            let a = (u32::from(p00[3]) + u32::from(p10[3]) + u32::from(p01[3]) + u32::from(p11[3]) + 2) / 4;
+            let pr =
+                (u32::from(p00[0]) + u32::from(p10[0]) + u32::from(p01[0]) + u32::from(p11[0]) + 2)
+                    / 4;
+            let pg =
+                (u32::from(p00[1]) + u32::from(p10[1]) + u32::from(p01[1]) + u32::from(p11[1]) + 2)
+                    / 4;
+            let pb =
+                (u32::from(p00[2]) + u32::from(p10[2]) + u32::from(p01[2]) + u32::from(p11[2]) + 2)
+                    / 4;
+            let a =
+                (u32::from(p00[3]) + u32::from(p10[3]) + u32::from(p01[3]) + u32::from(p11[3]) + 2)
+                    / 4;
 
             let di = (y * dst_size as usize + x) * 4;
             if a == 0 {

@@ -76,7 +76,11 @@ fn monitor_view_renders_cpu_and_gpu_telemetry_readouts() {
             .into_iter()
             .any(|el| el.name() == Some("66°C"))
     );
-    assert!(harness.find(Role::Label, "NVIDIA GeForce RTX 5060").is_some());
+    assert!(
+        harness
+            .find(Role::Label, "NVIDIA GeForce RTX 5060")
+            .is_some()
+    );
 }
 
 #[test]
@@ -92,7 +96,11 @@ fn switching_tray_style_updates_config_and_persists_to_disk() {
 
     // Navigate to Tray & Style tab
     harness.click(Role::Button, "Tray & Style");
-    assert!(harness.find(Role::Heading, "Dynamic Tray Icon Styles").is_some());
+    assert!(
+        harness
+            .find(Role::Heading, "Dynamic Tray Icon Styles")
+            .is_some()
+    );
 
     // Pick Digital Duo style
     harness.click(Role::Button, "Digital Duo");
@@ -122,7 +130,11 @@ fn switching_language_and_theme_updates_ui_immediately() {
     assert!(harness.ctx.theme().is_dark());
 
     harness.click(Role::RadioButton, "简体中文");
-    assert!(harness.find(Role::Heading, "动态高精度托盘图标风格").is_some());
+    assert!(
+        harness
+            .find(Role::Heading, "动态高精度托盘图标风格")
+            .is_some()
+    );
 }
 
 #[test]

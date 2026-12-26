@@ -35,9 +35,8 @@ pub fn build_tray_menu(
     let mut style_menu = TrayMenu::new();
     for &style in TrayStyleId::ALL {
         let id = format!("{MENU_STYLE_PREFIX}{}", style.slug());
-        style_menu = style_menu.item(
-            TrayItem::new(id, i18n.tray_style_name(style)).checked(style == active_style),
-        );
+        style_menu = style_menu
+            .item(TrayItem::new(id, i18n.tray_style_name(style)).checked(style == active_style));
     }
 
     let update_label = match available_update {
@@ -62,7 +61,9 @@ pub fn format_tray_tooltip(snapshot: &HardwareSnapshot, unit: TemperatureUnit) -
 
     let text = if let Some(gpu) = snapshot.active_gpu() {
         let gpu_t = unit.format_short(gpu.temperature_c);
-        let gpu_u = gpu.usage_percent.map(|u| u.round().clamp(0.0, 100.0) as u32);
+        let gpu_u = gpu
+            .usage_percent
+            .map(|u| u.round().clamp(0.0, 100.0) as u32);
         match gpu_u {
             Some(u) => format!("Wisp · CPU {cpu_t} ({cpu_u}%) · GPU {gpu_t} ({u}%)"),
             None => format!("Wisp · CPU {cpu_t} ({cpu_u}%) · GPU {gpu_t}"),

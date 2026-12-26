@@ -66,7 +66,10 @@ fn detect_cpu_topology() -> (u32, u32) {
     let ok = unsafe {
         GetLogicalProcessorInformationEx(
             RelationProcessorCore,
-            Some(buf.as_mut_ptr().cast::<SYSTEM_LOGICAL_PROCESSOR_INFORMATION_EX>()),
+            Some(
+                buf.as_mut_ptr()
+                    .cast::<SYSTEM_LOGICAL_PROCESSOR_INFORMATION_EX>(),
+            ),
             &mut len,
         )
     };
@@ -107,7 +110,10 @@ fn detect_cpu_topology() -> (u32, u32) {
 /// with automatic fallback to Win32 `GetSystemTimes`.
 pub struct CpuUsageReader {
     #[cfg(windows)]
-    pdh: Option<(crate::pdh::PdhQuery, windows::Win32::System::Performance::PDH_HCOUNTER)>,
+    pdh: Option<(
+        crate::pdh::PdhQuery,
+        windows::Win32::System::Performance::PDH_HCOUNTER,
+    )>,
     #[cfg(windows)]
     prev_times: Option<(u64, u64, u64)>,
 }
@@ -170,7 +176,10 @@ impl CpuUsageReader {
 }
 
 #[cfg(windows)]
-fn init_cpu_pdh() -> Option<(crate::pdh::PdhQuery, windows::Win32::System::Performance::PDH_HCOUNTER)> {
+fn init_cpu_pdh() -> Option<(
+    crate::pdh::PdhQuery,
+    windows::Win32::System::Performance::PDH_HCOUNTER,
+)> {
     let query = crate::pdh::PdhQuery::open().ok()?;
     // Prefer `% Processor Utility` (matches Windows 10/11 Task Manager on turbo CPUs).
     let counter = query

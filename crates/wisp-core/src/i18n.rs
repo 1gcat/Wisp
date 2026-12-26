@@ -368,7 +368,9 @@ const fn en(key: TextKey) -> &'static str {
         TextKey::GpuSourceNvml => "NVIDIA NVML",
         TextKey::GpuSourceD3dkmt => "Windows WDDM",
         TextKey::GpuSourcePdhOnly => "Windows PDH",
-        TextKey::StaticAcpiHint => "Desktop ACPI reports a fixed zone value. Enable HWiNFO Shared Memory or install signed PawnIO for live CPU package temperature.",
+        TextKey::StaticAcpiHint => {
+            "Desktop ACPI reports a fixed zone value. Enable HWiNFO Shared Memory or install signed PawnIO for live CPU package temperature."
+        }
         TextKey::StageUnknown => "N/A",
         TextKey::StageCool => "Cool",
         TextKey::StageNormal => "Normal",
@@ -376,7 +378,9 @@ const fn en(key: TextKey) -> &'static str {
         TextKey::StageHot => "Hot",
         TextKey::StageCritical => "Critical",
         TextKey::SectionTrayStyles => "Dynamic Tray Icon Styles",
-        TextKey::TrayStylesSubtitle => "High-DPI procedural icons reacting across 5 thermal & load stages.",
+        TextKey::TrayStylesSubtitle => {
+            "High-DPI procedural icons reacting across 5 thermal & load stages."
+        }
         TextKey::TrayStyleWispFlame => "Wisp Flame",
         TextKey::TrayStyleWispFlameDesc => "Dual luminous ribbons for CPU & GPU load and heat",
         TextKey::TrayStyleThermalRing => "Thermal Ring",
@@ -413,7 +417,9 @@ const fn en(key: TextKey) -> &'static str {
         TextKey::ProviderOfficialAcpi => "Microsoft ACPI Only",
         TextKey::ProviderHwInfo => "HWiNFO Shared Memory",
         TextKey::ProviderPawnIo => "PawnIO Signed MSR",
-        TextKey::PawnIoGuideHint => "Optional: install the signed PawnIO driver (`winget install namazso.PawnIO`) or enable HWiNFO Shared Memory for exact desktop CPU die temperatures.",
+        TextKey::PawnIoGuideHint => {
+            "Optional: install the signed PawnIO driver (`winget install namazso.PawnIO`) or enable HWiNFO Shared Memory for exact desktop CPU die temperatures."
+        }
         TextKey::GpuAdapterLabel => "Active GPU Adapter",
         TextKey::GpuAdapterAuto => "Auto (Primary Hardware GPU)",
         TextKey::SectionStorage => "Edition & Data Directory",
@@ -474,7 +480,9 @@ const fn zh(key: TextKey) -> &'static str {
         TextKey::GpuSourceNvml => "NVIDIA NVML",
         TextKey::GpuSourceD3dkmt => "微软 WDDM",
         TextKey::GpuSourcePdhOnly => "微软 PDH",
-        TextKey::StaticAcpiHint => "当前台式机主板 ACPI 返回固定占位温度。可开启 HWiNFO 共享内存或安装签名 PawnIO 驱动获取实时 CPU 核心温度。",
+        TextKey::StaticAcpiHint => {
+            "当前台式机主板 ACPI 返回固定占位温度。可开启 HWiNFO 共享内存或安装签名 PawnIO 驱动获取实时 CPU 核心温度。"
+        }
         TextKey::StageUnknown => "未知",
         TextKey::StageCool => "清凉",
         TextKey::StageNormal => "正常",
@@ -482,7 +490,9 @@ const fn zh(key: TextKey) -> &'static str {
         TextKey::StageHot => "高温",
         TextKey::StageCritical => "过热",
         TextKey::SectionTrayStyles => "动态高精度托盘图标风格",
-        TextKey::TrayStylesSubtitle => "高分抗锯齿程序化绘制，随 CPU / GPU 温度与使用率 5 阶段实时演变。",
+        TextKey::TrayStylesSubtitle => {
+            "高分抗锯齿程序化绘制，随 CPU / GPU 温度与使用率 5 阶段实时演变。"
+        }
         TextKey::TrayStyleWispFlame => "灵息微芒",
         TextKey::TrayStyleWispFlameDesc => "双流光丝带同步映射 CPU 与 GPU 负载和热阶",
         TextKey::TrayStyleThermalRing => "双环温仪",
@@ -519,7 +529,9 @@ const fn zh(key: TextKey) -> &'static str {
         TextKey::ProviderOfficialAcpi => "仅微软官方 ACPI",
         TextKey::ProviderHwInfo => "HWiNFO 共享内存",
         TextKey::ProviderPawnIo => "PawnIO 签名驱动",
-        TextKey::PawnIoGuideHint => "可选扩展：安装官方签名的 PawnIO 驱动（winget install namazso.PawnIO）或开启 HWiNFO 共享内存，即可在台式机读取精准 CPU 封装温度。",
+        TextKey::PawnIoGuideHint => {
+            "可选扩展：安装官方签名的 PawnIO 驱动（winget install namazso.PawnIO）或开启 HWiNFO 共享内存，即可在台式机读取精准 CPU 封装温度。"
+        }
         TextKey::GpuAdapterLabel => "监控显卡",
         TextKey::GpuAdapterAuto => "自动（首选独立/硬件显卡）",
         TextKey::SectionStorage => "发行版本与数据目录",

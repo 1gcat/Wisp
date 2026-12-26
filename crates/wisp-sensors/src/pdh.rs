@@ -69,9 +69,8 @@ impl PdhQuery {
     pub fn read_double(&self, counter: PDH_HCOUNTER) -> Option<f64> {
         let mut value = PDH_FMT_COUNTERVALUE::default();
         // SAFETY: `counter` belongs to `self.handle`; `value` is a valid out-pointer.
-        let status = unsafe {
-            PdhGetFormattedCounterValue(counter, PDH_FMT_DOUBLE, None, &mut value)
-        };
+        let status =
+            unsafe { PdhGetFormattedCounterValue(counter, PDH_FMT_DOUBLE, None, &mut value) };
         if status != ERROR_SUCCESS_U32 {
             return None;
         }

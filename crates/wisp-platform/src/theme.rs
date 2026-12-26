@@ -7,8 +7,7 @@ use wisp_core::model::ResolvedTheme;
 
 use crate::PlatformError;
 
-const PERSONALIZE_SUBKEY: &str =
-    r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize";
+const PERSONALIZE_SUBKEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize";
 
 /// Snapshot of Windows system themes (Windows allows independent app vs taskbar themes).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -138,7 +137,10 @@ fn spawn_windows_theme_watcher(
                     )
                 };
                 if status != ERROR_SUCCESS {
-                    error!(?status, "RegNotifyChangeKeyValue failed; stopping theme watcher");
+                    error!(
+                        ?status,
+                        "RegNotifyChangeKeyValue failed; stopping theme watcher"
+                    );
                     break;
                 }
                 // SAFETY: `event` is a valid Win32 event handle.

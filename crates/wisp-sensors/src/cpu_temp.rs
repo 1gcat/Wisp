@@ -300,10 +300,17 @@ fn read_hwinfo_shared_memory_temp() -> Option<f32> {
         }
     }
 
-    let wide = |s: &str| -> Vec<u16> { OsStr::new(s).encode_wide().chain(std::iter::once(0)).collect() };
+    let wide = |s: &str| -> Vec<u16> {
+        OsStr::new(s)
+            .encode_wide()
+            .chain(std::iter::once(0))
+            .collect()
+    };
     let mem_name = wide(r"Global\HWiNFO_SENS_SM2");
     // SAFETY: NUL-terminated UTF-16 name; read-only access.
-    let mapping = unsafe { OpenFileMappingW(FILE_MAP_READ.0, false, PCWSTR::from_raw(mem_name.as_ptr())) }.ok()?;
+    let mapping =
+        unsafe { OpenFileMappingW(FILE_MAP_READ.0, false, PCWSTR::from_raw(mem_name.as_ptr())) }
+            .ok()?;
     let _mapping_guard = HandleGuard(mapping);
 
     // Optional synchronization mutex (if present, wait briefly to avoid torn read).
@@ -344,7 +351,8 @@ fn read_hwinfo_shared_memory_temp() -> Option<f32> {
             let off = u32::from_le_bytes(hdr[32..36].try_into().ok()?) as usize;
             let sz = u32::from_le_bytes(hdr[36..40].try_into().ok()?) as usize;
             let cnt = u32::from_le_bytes(hdr[40..44].try_into().ok()?) as usize;
-            off.saturating_add(sz.saturating_mul(cnt)).min(16 * 1024 * 1024)
+            off.saturating_add(sz.saturating_mul(cnt))
+                .min(16 * 1024 * 1024)
         }
     };
     drop(ViewGuard(header_view));
@@ -357,7 +365,8 @@ fn read_hwinfo_shared_memory_temp() -> Option<f32> {
         } else {
             let _full_guard = ViewGuard(full_view);
             // SAFETY: `full_view` maps `total_size` readable bytes.
-            let slice = unsafe { std::slice::from_raw_parts(full_view.Value.cast::<u8>(), total_size) };
+            let slice =
+                unsafe { std::slice::from_raw_parts(full_view.Value.cast::<u8>(), total_size) };
             parse_hwinfo_sm2_cpu_temp(slice)
         }
     } else {
@@ -409,10 +418,7 @@ fn detect_pawnio_installed() -> bool {
 fn read_pawnio_cpu_temp() -> Option<f32> {
     // Probe `PawnIOLib.dll` dynamically; Wisp intentionally never bundles kernel drivers
     // or unsigned bytecode blobs, staying 100% compliant with Windows Defender / HVCI.
-    let lib_paths = [
-        r"C:\Program Files\PawnIO\PawnIOLib.dll",
-        "PawnIOLib.dll",
-    ];
+    let lib_paths = [r"C:\Program Files\PawnIO\PawnIOLib.dll", "PawnIOLib.dll"];
     let _lib = lib_paths
         .iter()
         .find_map(|&p| unsafe { libloading::Library::new(p) }.ok())?;

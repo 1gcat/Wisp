@@ -215,7 +215,9 @@ where
             Err(_) => {
                 drop(part_file);
                 remove_part_best_effort(&part_path).await;
-                return Err(DownloadError::Network("download stream timed out".to_string()));
+                return Err(DownloadError::Network(
+                    "download stream timed out".to_string(),
+                ));
             }
         };
 

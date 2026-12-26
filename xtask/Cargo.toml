@@ -1,0 +1,27 @@
+[package]
+name = "xtask"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.101"
+authors = ["1gcat"]
+license-file = "../LICENSE"
+repository = "https://github.com/1gcat/Wisp"
+description = "Build, packaging, and visual asset automation for Wisp"
+publish = false
+
+[dependencies]
+anyhow = "1.0.105"
+clap = { version = "4.6.10", features = ["derive"] }
+cpui = { version = "0.4.3", features = ["png"] }
+cpui-test = "0.4.3"
+ico = "0.6.0"
+image = { version = "0.25.10", default-features = false, features = ["png"] }
+resvg = "0.51.0"
+serde_json = "1.0.157"
+sha2 = "0.11.3"
+tiny-skia = "0.12.0"
+toml = "1.2.3"
+wisp-app = { path = "../crates/wisp-app" }
+wisp-core = { path = "../crates/wisp-core" }
+wisp-tray-art = { path = "../crates/wisp-tray-art" }
+zip = "9.10.1"

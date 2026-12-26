@@ -1,9 +1,9 @@
 use wisp_core::model::{CpuTempProviderPref, CpuTempSource};
+use wisp_sensors::HardwareMonitor;
 use wisp_sensors::cpu_temp::{StaticAcpiDetector, parse_hwinfo_sm2_cpu_temp};
 use wisp_sensors::gpu::{
     aggregate_pdh_gpu_engine_usage, is_virtual_display_adapter, parse_pdh_gpu_luid_and_engine,
 };
-use wisp_sensors::HardwareMonitor;
 
 /// Constructs a synthetic HWiNFO SM2 binary buffer matching the exact packed layout.
 fn build_fake_hwinfo_sm2(readings: &[(&str, &str, f64)]) -> Vec<u8> {
@@ -85,9 +85,18 @@ fn pdh_gpu_engine_parser_extracts_luid_and_aggregates_per_engine() {
     assert_eq!(eng, "3D");
 
     let samples = [
-        ("pid_100_luid_0x00000000_0x00012A4C_phys_0_eng_0_engtype_3D", 14.5_f64),
-        ("pid_200_luid_0x00000000_0x00012A4C_phys_0_eng_0_engtype_3D", 22.0_f64),
-        ("pid_300_luid_0x00000000_0x00012A4C_phys_0_eng_1_engtype_Copy", 9.0_f64),
+        (
+            "pid_100_luid_0x00000000_0x00012A4C_phys_0_eng_0_engtype_3D",
+            14.5_f64,
+        ),
+        (
+            "pid_200_luid_0x00000000_0x00012A4C_phys_0_eng_0_engtype_3D",
+            22.0_f64,
+        ),
+        (
+            "pid_300_luid_0x00000000_0x00012A4C_phys_0_eng_1_engtype_Copy",
+            9.0_f64,
+        ),
     ];
     let map = aggregate_pdh_gpu_engine_usage(samples.iter().copied());
     // 3D total = 36.5, Copy total = 9.0 -> max engine = 36.5%
@@ -97,9 +106,24 @@ fn pdh_gpu_engine_parser_extracts_luid_and_aggregates_per_engine() {
 
 #[test]
 fn virtual_adapter_classifier_identifies_software_and_virtual_displays() {
-    assert!(is_virtual_display_adapter("Microsoft Basic Render Driver", 0x1414, 0, true));
-    assert!(is_virtual_display_adapter("GameViewer Virtual Display Adapter", 0, 0, false));
-    assert!(!is_virtual_display_adapter("NVIDIA GeForce RTX 5060", 0x10DE, 8 * 1024 * 1024 * 1024, false));
+    assert!(is_virtual_display_adapter(
+        "Microsoft Basic Render Driver",
+        0x1414,
+        0,
+        true
+    ));
+    assert!(is_virtual_display_adapter(
+        "GameViewer Virtual Display Adapter",
+        0,
+        0,
+        false
+    ));
+    assert!(!is_virtual_display_adapter(
+        "NVIDIA GeForce RTX 5060",
+        0x10DE,
+        8 * 1024 * 1024 * 1024,
+        false
+    ));
 }
 
 #[test]

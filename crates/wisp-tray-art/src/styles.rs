@@ -281,7 +281,17 @@ pub fn draw_thermal_ring(pixmap: &mut Pixmap, transform: Transform, input: &Tray
     let full_sweep = 270.0_f32;
 
     if m.single_mode {
-        stroke_arc(pixmap, transform, 32.0, 32.0, 20.5, start_deg, full_sweep, 7.5, chrome.track);
+        stroke_arc(
+            pixmap,
+            transform,
+            32.0,
+            32.0,
+            20.5,
+            start_deg,
+            full_sweep,
+            7.5,
+            chrome.track,
+        );
         let sweep = (m.primary_usage / 100.0).max(0.06) * full_sweep;
         stroke_arc(
             pixmap,
@@ -296,7 +306,17 @@ pub fn draw_thermal_ring(pixmap: &mut Pixmap, transform: Transform, input: &Tray
         );
     } else {
         // Outer ring = CPU
-        stroke_arc(pixmap, transform, 32.0, 32.0, 22.0, start_deg, full_sweep, 6.0, chrome.track);
+        stroke_arc(
+            pixmap,
+            transform,
+            32.0,
+            32.0,
+            22.0,
+            start_deg,
+            full_sweep,
+            6.0,
+            chrome.track,
+        );
         let cpu_sweep = (m.primary_usage / 100.0).max(0.06) * full_sweep;
         stroke_arc(
             pixmap,
@@ -311,7 +331,17 @@ pub fn draw_thermal_ring(pixmap: &mut Pixmap, transform: Transform, input: &Tray
         );
 
         // Inner ring = GPU
-        stroke_arc(pixmap, transform, 32.0, 32.0, 13.0, start_deg, full_sweep, 5.5, chrome.track);
+        stroke_arc(
+            pixmap,
+            transform,
+            32.0,
+            32.0,
+            13.0,
+            start_deg,
+            full_sweep,
+            5.5,
+            chrome.track,
+        );
         let gpu_sweep = (m.secondary_usage.unwrap_or(0.0) / 100.0).max(0.06) * full_sweep;
         stroke_arc(
             pixmap,
@@ -474,7 +504,16 @@ fn draw_vertical_bar(
     let mut cap = Paint::default();
     cap.set_color(Color::from_rgba8(255, 255, 255, 220));
     cap.anti_alias = true;
-    fill_rounded_rect(pixmap, transform, x + 2.0, fill_y + 1.0, w - 4.0, 2.4, 1.2, &cap);
+    fill_rounded_rect(
+        pixmap,
+        transform,
+        x + 2.0,
+        fill_y + 1.0,
+        w - 4.0,
+        2.4,
+        1.2,
+        &cap,
+    );
 }
 
 /// Style 4: **Digital Duo** — High-contrast pixel-aligned dual numeric telemetry badge.
@@ -561,7 +600,17 @@ pub fn draw_minimal_orb(pixmap: &mut Pixmap, transform: Transform, input: &TrayR
     let orb_r = 15.0 + combined_load.clamp(0.0, 1.0) * 9.5; // 15..24.5
 
     if m.single_mode {
-        fill_orb_half(pixmap, transform, 32.0, 32.0, orb_r, 0.0, 2.0 * PI, m.primary_color, m.primary_highlight);
+        fill_orb_half(
+            pixmap,
+            transform,
+            32.0,
+            32.0,
+            orb_r,
+            0.0,
+            2.0 * PI,
+            m.primary_color,
+            m.primary_highlight,
+        );
     } else {
         // Left semicircle = CPU, Right semicircle = GPU
         fill_orb_half(

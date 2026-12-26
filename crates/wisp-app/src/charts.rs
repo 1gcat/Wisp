@@ -68,7 +68,12 @@ pub fn paint_arc_gauge(
 
     let sub_font = Font::mono(12.0);
     let sub_w = p.measure(sub_font, usage_label);
-    p.text(sub_font, (cx - sub_w * 0.5, cy + 12.0), usage_label, muted_fg);
+    p.text(
+        sub_font,
+        (cx - sub_w * 0.5, cy + 12.0),
+        usage_label,
+        muted_fg,
+    );
 }
 
 /// Draws a live 60-second dual-series sparkline (utilization filled area + thermal trend line).

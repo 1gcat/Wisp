@@ -12,7 +12,10 @@ fn main() {
             res.set_icon(icon_path.to_str().unwrap_or("../../assets/icon.ico"));
         }
         res.set("ProductName", "Wisp");
-        res.set("FileDescription", "Wisp — Featherlight Windows Hardware Monitor");
+        res.set(
+            "FileDescription",
+            "Wisp — Featherlight Windows Hardware Monitor",
+        );
         res.set("LegalCopyright", "Copyright (c) 2026 1gcat (MITNC-1.1)");
         res.set("OriginalFilename", "Wisp.exe");
         if let Err(err) = res.compile() {

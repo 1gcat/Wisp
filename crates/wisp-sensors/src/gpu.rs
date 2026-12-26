@@ -96,7 +96,10 @@ pub struct GpuTelemetryEngine {
     #[cfg(windows)]
     d3dkmt: Option<d3dkmt::D3dkmtClient>,
     #[cfg(windows)]
-    pdh_gpu: Option<(crate::pdh::PdhQuery, windows::Win32::System::Performance::PDH_HCOUNTER)>,
+    pdh_gpu: Option<(
+        crate::pdh::PdhQuery,
+        windows::Win32::System::Performance::PDH_HCOUNTER,
+    )>,
 }
 
 impl Default for GpuTelemetryEngine {
@@ -165,7 +168,9 @@ impl GpuTelemetryEngine {
 
         for adapter in &self.adapters {
             #[cfg(windows)]
-            if adapter.vendor == GpuVendor::Nvidia && !adapter.is_virtual && !nvml_devices.is_empty()
+            if adapter.vendor == GpuVendor::Nvidia
+                && !adapter.is_virtual
+                && !nvml_devices.is_empty()
             {
                 let key = adapter.name.to_ascii_lowercase();
                 let available_with_name = nvml_devices
@@ -264,7 +269,10 @@ impl GpuTelemetryEngine {
 }
 
 #[cfg(windows)]
-fn init_pdh_gpu_engine() -> Option<(crate::pdh::PdhQuery, windows::Win32::System::Performance::PDH_HCOUNTER)> {
+fn init_pdh_gpu_engine() -> Option<(
+    crate::pdh::PdhQuery,
+    windows::Win32::System::Performance::PDH_HCOUNTER,
+)> {
     let query = crate::pdh::PdhQuery::open().ok()?;
     let counter = query
         .add_english_counter(r"\GPU Engine(*)\Utilization Percentage")
@@ -307,8 +315,12 @@ fn enumerate_dxgi_adapters() -> Vec<DiscoveredAdapter> {
             .to_string();
         let luid = (desc.AdapterLuid.HighPart, desc.AdapterLuid.LowPart);
         let is_software = (desc.Flags & DXGI_ADAPTER_FLAG_SOFTWARE.0 as u32) != 0;
-        let is_virtual =
-            is_virtual_display_adapter(&name, desc.VendorId, desc.DedicatedVideoMemory, is_software);
+        let is_virtual = is_virtual_display_adapter(
+            &name,
+            desc.VendorId,
+            desc.DedicatedVideoMemory,
+            is_software,
+        );
         let vram_total_mb = (desc.DedicatedVideoMemory > 0)
             .then_some((desc.DedicatedVideoMemory as u64) / (1024 * 1024));
 
@@ -396,19 +408,20 @@ mod nvml {
                 .find_map(|&p| unsafe { Library::new(p) }.ok())?;
 
             // SAFETY: Loading standard documented C ABI exports from NVIDIA's `nvml.dll`.
-            let (init, shutdown, get_count, get_handle, get_name, get_temp, get_util, get_mem) =
-                unsafe {
-                    (
-                        *lib.get::<FnInit>(b"nvmlInit_v2\0").ok()?,
-                        *lib.get::<FnShutdown>(b"nvmlShutdown\0").ok()?,
-                        *lib.get::<FnGetCount>(b"nvmlDeviceGetCount_v2\0").ok()?,
-                        *lib.get::<FnGetHandle>(b"nvmlDeviceGetHandleByIndex_v2\0").ok()?,
-                        *lib.get::<FnGetName>(b"nvmlDeviceGetName\0").ok()?,
-                        *lib.get::<FnGetTemp>(b"nvmlDeviceGetTemperature\0").ok()?,
-                        *lib.get::<FnGetUtil>(b"nvmlDeviceGetUtilizationRates\0").ok()?,
-                        *lib.get::<FnGetMem>(b"nvmlDeviceGetMemoryInfo\0").ok()?,
-                    )
-                };
+            let (init, shutdown, get_count, get_handle, get_name, get_temp, get_util, get_mem) = unsafe {
+                (
+                    *lib.get::<FnInit>(b"nvmlInit_v2\0").ok()?,
+                    *lib.get::<FnShutdown>(b"nvmlShutdown\0").ok()?,
+                    *lib.get::<FnGetCount>(b"nvmlDeviceGetCount_v2\0").ok()?,
+                    *lib.get::<FnGetHandle>(b"nvmlDeviceGetHandleByIndex_v2\0")
+                        .ok()?,
+                    *lib.get::<FnGetName>(b"nvmlDeviceGetName\0").ok()?,
+                    *lib.get::<FnGetTemp>(b"nvmlDeviceGetTemperature\0").ok()?,
+                    *lib.get::<FnGetUtil>(b"nvmlDeviceGetUtilizationRates\0")
+                        .ok()?,
+                    *lib.get::<FnGetMem>(b"nvmlDeviceGetMemoryInfo\0").ok()?,
+                )
+            };
 
             // SAFETY: Calling `nvmlInit_v2` once on newly loaded library.
             if unsafe { init() } != NVML_SUCCESS {
@@ -438,7 +451,8 @@ mod nvml {
             for i in 0..count {
                 let mut handle: *mut c_void = std::ptr::null_mut();
                 // SAFETY: Valid NVML device index `< count`.
-                if unsafe { (self.get_handle)(i, &mut handle) } != NVML_SUCCESS || handle.is_null() {
+                if unsafe { (self.get_handle)(i, &mut handle) } != NVML_SUCCESS || handle.is_null()
+                {
                     continue;
                 }
 
@@ -460,10 +474,10 @@ mod nvml {
 
                 let mut temp: c_uint = 0;
                 // SAFETY: Valid device handle and out-ptr.
-                let temperature_c = (unsafe {
-                    (self.get_temp)(handle, NVML_TEMPERATURE_GPU, &mut temp)
-                } == NVML_SUCCESS)
-                    .then_some(temp as f32);
+                let temperature_c =
+                    (unsafe { (self.get_temp)(handle, NVML_TEMPERATURE_GPU, &mut temp) }
+                        == NVML_SUCCESS)
+                        .then_some(temp as f32);
 
                 let mut util = NvmlUtilization::default();
                 // SAFETY: Valid device handle and out-ptr.
@@ -586,7 +600,8 @@ mod d3dkmt {
             let (enum_adapters2, query_adapter_info, close_adapter) = unsafe {
                 (
                     *lib.get::<FnEnumAdapters2>(b"D3DKMTEnumAdapters2\0").ok()?,
-                    *lib.get::<FnQueryAdapterInfo>(b"D3DKMTQueryAdapterInfo\0").ok()?,
+                    *lib.get::<FnQueryAdapterInfo>(b"D3DKMTQueryAdapterInfo\0")
+                        .ok()?,
                     *lib.get::<FnCloseAdapter>(b"D3DKMTCloseAdapter\0").ok()?,
                 )
             };
@@ -627,7 +642,8 @@ mod d3dkmt {
                 let mut query = D3dkmtQueryAdapterInfo {
                     h_adapter: info.h_adapter,
                     query_type: KMTQAITYPE_ADAPTERPERFDATA,
-                    p_private_driver_data: (&mut perf as *mut D3dkmtAdapterPerfData).cast::<c_void>(),
+                    p_private_driver_data: (&mut perf as *mut D3dkmtAdapterPerfData)
+                        .cast::<c_void>(),
                     private_driver_data_size: std::mem::size_of::<D3dkmtAdapterPerfData>() as u32,
                 };
                 // SAFETY: Valid adapter handle and exact struct size for `KMTQAITYPE_ADAPTERPERFDATA`.

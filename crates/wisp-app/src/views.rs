@@ -100,7 +100,9 @@ pub fn render_header(
     let i18n = ctx.i18n;
     let has_update = matches!(
         ctx.update_state,
-        UpdateState::Available(_) | UpdateState::Downloading { .. } | UpdateState::Installing { .. }
+        UpdateState::Available(_)
+            | UpdateState::Downloading { .. }
+            | UpdateState::Installing { .. }
     );
 
     ui.row()
@@ -132,39 +134,34 @@ pub fn render_header(
             ui.spacer();
 
             // Center: sleek pill tab bar
-            ui.row()
-                .p(3)
-                .gap(4)
-                .bg(t.muted)
-                .rounded(10)
-                .children(|ui| {
-                    nav_button(
-                        ui,
-                        *tab == ActiveTab::Monitor,
-                        IconName::Monitor,
-                        i18n.t(TextKey::NavMonitor),
-                        || *tab = ActiveTab::Monitor,
-                    );
-                    nav_button(
-                        ui,
-                        *tab == ActiveTab::Appearance,
-                        IconName::Palette,
-                        i18n.t(TextKey::NavAppearance),
-                        || *tab = ActiveTab::Appearance,
-                    );
-                    let updates_label = if has_update {
-                        format!("{} •", i18n.t(TextKey::NavSensorsUpdates))
-                    } else {
-                        i18n.t(TextKey::NavSensorsUpdates).to_string()
-                    };
-                    nav_button(
-                        ui,
-                        *tab == ActiveTab::SensorsUpdates,
-                        IconName::Settings,
-                        &updates_label,
-                        || *tab = ActiveTab::SensorsUpdates,
-                    );
-                });
+            ui.row().p(3).gap(4).bg(t.muted).rounded(10).children(|ui| {
+                nav_button(
+                    ui,
+                    *tab == ActiveTab::Monitor,
+                    IconName::Monitor,
+                    i18n.t(TextKey::NavMonitor),
+                    || *tab = ActiveTab::Monitor,
+                );
+                nav_button(
+                    ui,
+                    *tab == ActiveTab::Appearance,
+                    IconName::Palette,
+                    i18n.t(TextKey::NavAppearance),
+                    || *tab = ActiveTab::Appearance,
+                );
+                let updates_label = if has_update {
+                    format!("{} •", i18n.t(TextKey::NavSensorsUpdates))
+                } else {
+                    i18n.t(TextKey::NavSensorsUpdates).to_string()
+                };
+                nav_button(
+                    ui,
+                    *tab == ActiveTab::SensorsUpdates,
+                    IconName::Settings,
+                    &updates_label,
+                    || *tab = ActiveTab::SensorsUpdates,
+                );
+            });
 
             ui.spacer();
 
@@ -213,19 +210,19 @@ pub fn render_header(
         });
 }
 
-fn nav_button(
-    ui: &mut Ui<'_>,
-    active: bool,
-    icon: IconName,
-    label: &str,
-    on_click: impl FnOnce(),
-) {
+fn nav_button(ui: &mut Ui<'_>, active: bool, icon: IconName, label: &str, on_click: impl FnOnce()) {
     let variant = if active {
         ButtonVariant::Primary
     } else {
         ButtonVariant::Ghost
     };
-    if ui.button(label).icon(icon).variant(variant).small().clicked() {
+    if ui
+        .button(label)
+        .icon(icon)
+        .variant(variant)
+        .small()
+        .clicked()
+    {
         on_click();
     }
 }
@@ -268,7 +265,8 @@ pub fn render_monitor_view(
                     ui.text(i18n.t(TextKey::TrayStylesMenu)).font_bold();
                     ui.text(i18n.tray_style_desc(config.tray_style))
                         .text_sm()
-                        .muted();
+                        .muted()
+                        .truncate();
                 });
                 ui.spacer();
                 ui.row().gap(6).items_center().children(|ui| {
@@ -347,18 +345,26 @@ fn render_cpu_card(
                 });
 
                 ui.column().w(Sizing::FILL).gap(10).children(|ui| {
-                    ui.row().w_fill().justify_between().items_center().children(|ui| {
-                        ui.text(i18n.t(TextKey::Temperature)).text_sm().muted();
-                        ui.text(&temp_short)
-                            .mono()
-                            .font_bold()
-                            .text_size(20)
-                            .text_color(accent);
-                    });
-                    ui.row().w_fill().justify_between().items_center().children(|ui| {
-                        ui.text(i18n.t(TextKey::Utilization)).text_sm().muted();
-                        ui.text(&usage_short).mono().font_bold().text_size(20);
-                    });
+                    ui.row()
+                        .w_fill()
+                        .justify_between()
+                        .items_center()
+                        .children(|ui| {
+                            ui.text(i18n.t(TextKey::Temperature)).text_sm().muted();
+                            ui.text(&temp_short)
+                                .mono()
+                                .font_bold()
+                                .text_size(20)
+                                .text_color(accent);
+                        });
+                    ui.row()
+                        .w_fill()
+                        .justify_between()
+                        .items_center()
+                        .children(|ui| {
+                            ui.text(i18n.t(TextKey::Utilization)).text_sm().muted();
+                            ui.text(&usage_short).mono().font_bold().text_size(20);
+                        });
 
                     // Min / Avg / Peak strip
                     ui.row()
@@ -420,12 +426,7 @@ fn render_cpu_card(
         });
 }
 
-fn render_gpu_card(
-    ui: &mut Ui<'_>,
-    ctx: &ViewContext<'_>,
-    config: &WispConfig,
-    is_dark: bool,
-) {
+fn render_gpu_card(ui: &mut Ui<'_>, ctx: &ViewContext<'_>, config: &WispConfig, is_dark: bool) {
     let t = ui.theme();
     let i18n = ctx.i18n;
     let gpu = ctx.snapshot.active_gpu();
@@ -504,18 +505,26 @@ fn render_gpu_card(
                 });
 
                 ui.column().w(Sizing::FILL).gap(10).children(|ui| {
-                    ui.row().w_fill().justify_between().items_center().children(|ui| {
-                        ui.text(i18n.t(TextKey::Temperature)).text_sm().muted();
-                        ui.text(&temp_short)
-                            .mono()
-                            .font_bold()
-                            .text_size(20)
-                            .text_color(accent);
-                    });
-                    ui.row().w_fill().justify_between().items_center().children(|ui| {
-                        ui.text(i18n.t(TextKey::Utilization)).text_sm().muted();
-                        ui.text(&usage_short).mono().font_bold().text_size(20);
-                    });
+                    ui.row()
+                        .w_fill()
+                        .justify_between()
+                        .items_center()
+                        .children(|ui| {
+                            ui.text(i18n.t(TextKey::Temperature)).text_sm().muted();
+                            ui.text(&temp_short)
+                                .mono()
+                                .font_bold()
+                                .text_size(20)
+                                .text_color(accent);
+                        });
+                    ui.row()
+                        .w_fill()
+                        .justify_between()
+                        .items_center()
+                        .children(|ui| {
+                            ui.text(i18n.t(TextKey::Utilization)).text_sm().muted();
+                            ui.text(&usage_short).mono().font_bold().text_size(20);
+                        });
 
                     ui.row()
                         .w_fill()
@@ -554,9 +563,13 @@ fn render_gpu_card(
 
             // Provenance & VRAM footer
             ui.row().w_fill().items_center().gap(8).children(|ui| {
-                ui.text(format!("{}: {}", i18n.t(TextKey::SensorSource), source_label))
-                    .text_sm()
-                    .muted();
+                ui.text(format!(
+                    "{}: {}",
+                    i18n.t(TextKey::SensorSource),
+                    source_label
+                ))
+                .text_sm()
+                .muted();
                 ui.spacer();
                 if !vram_text.is_empty() {
                     ui.text(vram_text).text_sm().mono().muted();
@@ -597,7 +610,9 @@ pub fn render_appearance_view(
                     ui.row().w_fill().items_center().gap(10).children(|ui| {
                         ui.column().gap(2).children(|ui| {
                             ui.heading(i18n.t(TextKey::SectionTrayStyles));
-                            ui.text(i18n.t(TextKey::TrayStylesSubtitle)).text_sm().muted();
+                            ui.text(i18n.t(TextKey::TrayStylesSubtitle))
+                                .text_sm()
+                                .muted();
                         });
                         ui.spacer();
                         // Interactive stage previewer
@@ -663,30 +678,34 @@ pub fn render_appearance_view(
                     });
 
                     // Tray focus mode
-                    ui.row().w_fill().items_center().justify_between().children(|ui| {
-                        ui.text(i18n.t(TextKey::TrayMetricModeLabel)).font_bold();
-                        let changed = ui
-                            .segmented(&mut config.tray_metric_mode)
-                            .small()
-                            .aria_label(i18n.t(TextKey::TrayMetricModeLabel))
-                            .children(|g| {
-                                g.item(
-                                    TrayMetricMode::CpuAndGpu,
-                                    i18n.tray_metric_mode(TrayMetricMode::CpuAndGpu),
-                                );
-                                g.item(
-                                    TrayMetricMode::CpuOnly,
-                                    i18n.tray_metric_mode(TrayMetricMode::CpuOnly),
-                                );
-                                g.item(
-                                    TrayMetricMode::GpuOnly,
-                                    i18n.tray_metric_mode(TrayMetricMode::GpuOnly),
-                                );
-                            });
-                        if changed {
-                            actions.config_changed = true;
-                        }
-                    });
+                    ui.row()
+                        .w_fill()
+                        .items_center()
+                        .justify_between()
+                        .children(|ui| {
+                            ui.text(i18n.t(TextKey::TrayMetricModeLabel)).font_bold();
+                            let changed = ui
+                                .segmented(&mut config.tray_metric_mode)
+                                .small()
+                                .aria_label(i18n.t(TextKey::TrayMetricModeLabel))
+                                .children(|g| {
+                                    g.item(
+                                        TrayMetricMode::CpuAndGpu,
+                                        i18n.tray_metric_mode(TrayMetricMode::CpuAndGpu),
+                                    );
+                                    g.item(
+                                        TrayMetricMode::CpuOnly,
+                                        i18n.tray_metric_mode(TrayMetricMode::CpuOnly),
+                                    );
+                                    g.item(
+                                        TrayMetricMode::GpuOnly,
+                                        i18n.tray_metric_mode(TrayMetricMode::GpuOnly),
+                                    );
+                                });
+                            if changed {
+                                actions.config_changed = true;
+                            }
+                        });
                 });
 
             // Card 2: Appearance, Language & Desktop Behavior
@@ -703,80 +722,105 @@ pub fn render_appearance_view(
                         ui.heading(i18n.t(TextKey::SectionAppearance));
 
                         // Theme selector
-                        ui.row().w_fill().items_center().justify_between().children(|ui| {
-                            ui.text(i18n.t(TextKey::ThemeLabel));
-                            if ui
-                                .segmented(&mut config.theme)
-                                .small()
-                                .aria_label(i18n.t(TextKey::ThemeLabel))
-                                .children(|g| {
-                                    g.item(ThemePreference::System, i18n.theme_pref(ThemePreference::System));
-                                    g.item(ThemePreference::Light, i18n.theme_pref(ThemePreference::Light));
-                                    g.item(ThemePreference::Dark, i18n.theme_pref(ThemePreference::Dark));
-                                })
-                            {
-                                actions.config_changed = true;
-                            }
-                        });
+                        ui.row()
+                            .w_fill()
+                            .items_center()
+                            .justify_between()
+                            .children(|ui| {
+                                ui.text(i18n.t(TextKey::ThemeLabel));
+                                if ui
+                                    .segmented(&mut config.theme)
+                                    .small()
+                                    .aria_label(i18n.t(TextKey::ThemeLabel))
+                                    .children(|g| {
+                                        g.item(
+                                            ThemePreference::System,
+                                            i18n.theme_pref(ThemePreference::System),
+                                        );
+                                        g.item(
+                                            ThemePreference::Light,
+                                            i18n.theme_pref(ThemePreference::Light),
+                                        );
+                                        g.item(
+                                            ThemePreference::Dark,
+                                            i18n.theme_pref(ThemePreference::Dark),
+                                        );
+                                    })
+                                {
+                                    actions.config_changed = true;
+                                }
+                            });
 
                         // Language selector
-                        ui.row().w_fill().items_center().justify_between().children(|ui| {
-                            ui.text(i18n.t(TextKey::LanguageLabel));
-                            if ui
-                                .segmented(&mut config.language)
-                                .small()
-                                .aria_label(i18n.t(TextKey::LanguageLabel))
-                                .children(|g| {
-                                    g.item(
-                                        LanguagePreference::System,
-                                        i18n.lang_pref(LanguagePreference::System),
-                                    );
-                                    g.item(
-                                        LanguagePreference::English,
-                                        i18n.lang_pref(LanguagePreference::English),
-                                    );
-                                    g.item(
-                                        LanguagePreference::ChineseSimplified,
-                                        i18n.lang_pref(LanguagePreference::ChineseSimplified),
-                                    );
-                                })
-                            {
-                                actions.config_changed = true;
-                            }
-                        });
+                        ui.row()
+                            .w_fill()
+                            .items_center()
+                            .justify_between()
+                            .children(|ui| {
+                                ui.text(i18n.t(TextKey::LanguageLabel));
+                                if ui
+                                    .segmented(&mut config.language)
+                                    .small()
+                                    .aria_label(i18n.t(TextKey::LanguageLabel))
+                                    .children(|g| {
+                                        g.item(
+                                            LanguagePreference::System,
+                                            i18n.lang_pref(LanguagePreference::System),
+                                        );
+                                        g.item(
+                                            LanguagePreference::English,
+                                            i18n.lang_pref(LanguagePreference::English),
+                                        );
+                                        g.item(
+                                            LanguagePreference::ChineseSimplified,
+                                            i18n.lang_pref(LanguagePreference::ChineseSimplified),
+                                        );
+                                    })
+                                {
+                                    actions.config_changed = true;
+                                }
+                            });
 
                         // Temperature Unit
-                        ui.row().w_fill().items_center().justify_between().children(|ui| {
-                            ui.text(i18n.t(TextKey::TempUnitLabel));
-                            if ui
-                                .segmented(&mut config.temperature_unit)
-                                .small()
-                                .aria_label(i18n.t(TextKey::TempUnitLabel))
-                                .children(|g| {
-                                    g.item(TemperatureUnit::Celsius, "°C");
-                                    g.item(TemperatureUnit::Fahrenheit, "°F");
-                                })
-                            {
-                                actions.config_changed = true;
-                            }
-                        });
+                        ui.row()
+                            .w_fill()
+                            .items_center()
+                            .justify_between()
+                            .children(|ui| {
+                                ui.text(i18n.t(TextKey::TempUnitLabel));
+                                if ui
+                                    .segmented(&mut config.temperature_unit)
+                                    .small()
+                                    .aria_label(i18n.t(TextKey::TempUnitLabel))
+                                    .children(|g| {
+                                        g.item(TemperatureUnit::Celsius, "°C");
+                                        g.item(TemperatureUnit::Fahrenheit, "°F");
+                                    })
+                                {
+                                    actions.config_changed = true;
+                                }
+                            });
 
                         // Poll interval
-                        ui.row().w_fill().items_center().justify_between().children(|ui| {
-                            ui.text(i18n.t(TextKey::PollIntervalLabel));
-                            if ui
-                                .segmented(&mut config.poll_interval_ms)
-                                .small()
-                                .aria_label(i18n.t(TextKey::PollIntervalLabel))
-                                .children(|g| {
-                                    g.item(500_u64, "500 ms");
-                                    g.item(1000_u64, "1 s");
-                                    g.item(2000_u64, "2 s");
-                                })
-                            {
-                                actions.config_changed = true;
-                            }
-                        });
+                        ui.row()
+                            .w_fill()
+                            .items_center()
+                            .justify_between()
+                            .children(|ui| {
+                                ui.text(i18n.t(TextKey::PollIntervalLabel));
+                                if ui
+                                    .segmented(&mut config.poll_interval_ms)
+                                    .small()
+                                    .aria_label(i18n.t(TextKey::PollIntervalLabel))
+                                    .children(|g| {
+                                        g.item(500_u64, "500 ms");
+                                        g.item(1000_u64, "1 s");
+                                        g.item(2000_u64, "2 s");
+                                    })
+                                {
+                                    actions.config_changed = true;
+                                }
+                            });
                     });
 
                 // Desktop Behavior
@@ -790,7 +834,10 @@ pub fn render_appearance_view(
                     .children(|ui| {
                         ui.heading(i18n.t(TextKey::SectionBehavior));
                         if ui
-                            .switch(&mut config.start_with_windows, i18n.t(TextKey::StartWithWindows))
+                            .switch(
+                                &mut config.start_with_windows,
+                                i18n.t(TextKey::StartWithWindows),
+                            )
                             .changed()
                         {
                             actions.autostart_toggled = Some(config.start_with_windows);
@@ -862,50 +909,61 @@ pub fn render_sensors_updates_view(
                     });
 
                     // CPU Temp Provider selection
-                    ui.row().w_fill().items_center().justify_between().gap(12).children(|ui| {
-                        ui.text(i18n.t(TextKey::CpuTempProviderLabel));
-                        let provider_opts = [
-                            (CpuTempProviderPref::Auto, i18n.cpu_provider_pref(CpuTempProviderPref::Auto)),
-                            (
-                                CpuTempProviderPref::OfficialAcpiOnly,
-                                i18n.cpu_provider_pref(CpuTempProviderPref::OfficialAcpiOnly),
-                            ),
-                            (
-                                CpuTempProviderPref::HwInfoOnly,
-                                i18n.cpu_provider_pref(CpuTempProviderPref::HwInfoOnly),
-                            ),
-                            (
-                                CpuTempProviderPref::PawnIoOnly,
-                                i18n.cpu_provider_pref(CpuTempProviderPref::PawnIoOnly),
-                            ),
-                        ];
-                        if ui
-                            .select(&mut config.cpu_temp_provider, &provider_opts)
-                            .w(260)
-                            .changed()
-                        {
-                            actions.config_changed = true;
-                        }
-                    });
+                    ui.row()
+                        .w_fill()
+                        .items_center()
+                        .justify_between()
+                        .gap(12)
+                        .children(|ui| {
+                            ui.text(i18n.t(TextKey::CpuTempProviderLabel));
+                            let provider_opts = [
+                                (
+                                    CpuTempProviderPref::Auto,
+                                    i18n.cpu_provider_pref(CpuTempProviderPref::Auto),
+                                ),
+                                (
+                                    CpuTempProviderPref::OfficialAcpiOnly,
+                                    i18n.cpu_provider_pref(CpuTempProviderPref::OfficialAcpiOnly),
+                                ),
+                                (
+                                    CpuTempProviderPref::HwInfoOnly,
+                                    i18n.cpu_provider_pref(CpuTempProviderPref::HwInfoOnly),
+                                ),
+                                (
+                                    CpuTempProviderPref::PawnIoOnly,
+                                    i18n.cpu_provider_pref(CpuTempProviderPref::PawnIoOnly),
+                                ),
+                            ];
+                            if ui
+                                .select(&mut config.cpu_temp_provider, &provider_opts)
+                                .w(260)
+                                .changed()
+                            {
+                                actions.config_changed = true;
+                            }
+                        });
 
                     // GPU Adapter selection
-                    ui.row().w_fill().items_center().justify_between().gap(12).children(|ui| {
-                        ui.text(i18n.t(TextKey::GpuAdapterLabel));
-                        let mut gpu_opts: Vec<(Option<String>, String)> = vec![(
-                            None,
-                            i18n.t(TextKey::GpuAdapterAuto).to_string(),
-                        )];
-                        for g in &ctx.snapshot.gpus {
-                            gpu_opts.push((Some(g.id.clone()), g.name.clone()));
-                        }
-                        if ui
-                            .select(&mut config.selected_gpu_id, &gpu_opts)
-                            .w(260)
-                            .changed()
-                        {
-                            actions.config_changed = true;
-                        }
-                    });
+                    ui.row()
+                        .w_fill()
+                        .items_center()
+                        .justify_between()
+                        .gap(12)
+                        .children(|ui| {
+                            ui.text(i18n.t(TextKey::GpuAdapterLabel));
+                            let mut gpu_opts: Vec<(Option<String>, String)> =
+                                vec![(None, i18n.t(TextKey::GpuAdapterAuto).to_string())];
+                            for g in &ctx.snapshot.gpus {
+                                gpu_opts.push((Some(g.id.clone()), g.name.clone()));
+                            }
+                            if ui
+                                .select(&mut config.selected_gpu_id, &gpu_opts)
+                                .w(260)
+                                .changed()
+                            {
+                                actions.config_changed = true;
+                            }
+                        });
 
                     // Transparent desktop CPU temp guidance
                     ui.row()
@@ -943,14 +1001,22 @@ pub fn render_sensors_updates_view(
                     .rounded(t.radius_lg)
                     .children(|ui| {
                         ui.heading(i18n.t(TextKey::SectionStorage));
-                        ui.row().w_fill().items_center().justify_between().children(|ui| {
-                            ui.text(i18n.t(TextKey::InstallModeLabel)).muted();
-                            let mode_label = match ctx.paths.install_kind {
-                                InstallKind::WindowsInstaller => i18n.t(TextKey::InstallModeInstalled),
-                                InstallKind::WindowsPortable => i18n.t(TextKey::InstallModePortable),
-                            };
-                            ui.badge(mode_label).tone(Tone::Accent);
-                        });
+                        ui.row()
+                            .w_fill()
+                            .items_center()
+                            .justify_between()
+                            .children(|ui| {
+                                ui.text(i18n.t(TextKey::InstallModeLabel)).muted();
+                                let mode_label = match ctx.paths.install_kind {
+                                    InstallKind::WindowsInstaller => {
+                                        i18n.t(TextKey::InstallModeInstalled)
+                                    }
+                                    InstallKind::WindowsPortable => {
+                                        i18n.t(TextKey::InstallModePortable)
+                                    }
+                                };
+                                ui.badge(mode_label).tone(Tone::Accent);
+                            });
                         ui.column().gap(4).children(|ui| {
                             ui.text(i18n.t(TextKey::DataDirLabel)).text_sm().muted();
                             ui.text(ctx.paths.root_dir.display().to_string())
@@ -1005,11 +1071,15 @@ fn render_updates_card(
         .border(1, t.border)
         .rounded(t.radius_lg)
         .children(|ui| {
-            ui.row().w_fill().items_center().justify_between().children(|ui| {
-                ui.heading(i18n.t(TextKey::SectionUpdates));
-                ui.badge(format!("v{}", env!("CARGO_PKG_VERSION")))
-                    .tone(Tone::Neutral);
-            });
+            ui.row()
+                .w_fill()
+                .items_center()
+                .justify_between()
+                .children(|ui| {
+                    ui.heading(i18n.t(TextKey::SectionUpdates));
+                    ui.badge(format!("v{}", env!("CARGO_PKG_VERSION")))
+                        .tone(Tone::Neutral);
+                });
 
             if ui
                 .switch(

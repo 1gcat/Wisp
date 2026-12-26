@@ -13,9 +13,9 @@ use wisp_core::config::WispConfig;
 use wisp_core::i18n::{I18n, TextKey};
 use wisp_core::logging::prune_old_logs;
 use wisp_core::model::{
-    CpuMetrics, CpuTempProviderPref, GpuMetrics, GpuTelemetrySource, GpuVendor,
-    HardwareSnapshot, Language, LanguagePreference, MetricPoint, MetricSeries, TemperatureUnit,
-    ThemePreference, ThermalStage, TrayMetricMode, TrayStyleId, UtilizationStage,
+    CpuMetrics, CpuTempProviderPref, GpuMetrics, GpuTelemetrySource, GpuVendor, HardwareSnapshot,
+    Language, LanguagePreference, MetricPoint, MetricSeries, TemperatureUnit, ThemePreference,
+    ThermalStage, TrayMetricMode, TrayStyleId, UtilizationStage,
 };
 use wisp_core::paths::{AppPaths, InstallKind};
 use wisp_core::updater::download::{DownloadError, download_verified_installer};
@@ -23,7 +23,9 @@ use wisp_core::updater::manifest::{
     ManifestAsset, ManifestCheckOutcome, UpdateManifest, evaluate_manifest,
     expected_windows_installer_name, expected_windows_portable_name, trim_release_notes,
 };
-use wisp_core::updater::{CheckTrigger, InstallerAsset, UpdateFailureStage, UpdateManager, UpdateState};
+use wisp_core::updater::{
+    CheckTrigger, InstallerAsset, UpdateFailureStage, UpdateManager, UpdateState,
+};
 
 fn sha256_hex(bytes: &[u8]) -> String {
     let mut hasher = Sha256::new();
@@ -38,31 +40,61 @@ fn sha256_hex(bytes: &[u8]) -> String {
 #[test]
 fn thermal_and_utilization_stages_classify_boundaries_and_nan() {
     assert_eq!(ThermalStage::from_celsius(None), ThermalStage::Unknown);
-    assert_eq!(ThermalStage::from_celsius(Some(f32::NAN)), ThermalStage::Unknown);
+    assert_eq!(
+        ThermalStage::from_celsius(Some(f32::NAN)),
+        ThermalStage::Unknown
+    );
     assert_eq!(ThermalStage::from_celsius(Some(32.0)), ThermalStage::Cool);
     assert_eq!(ThermalStage::from_celsius(Some(44.9)), ThermalStage::Cool);
     assert_eq!(ThermalStage::from_celsius(Some(45.0)), ThermalStage::Normal);
     assert_eq!(ThermalStage::from_celsius(Some(64.9)), ThermalStage::Normal);
-    assert_eq!(ThermalStage::from_celsius(Some(65.0)), ThermalStage::Elevated);
-    assert_eq!(ThermalStage::from_celsius(Some(77.9)), ThermalStage::Elevated);
+    assert_eq!(
+        ThermalStage::from_celsius(Some(65.0)),
+        ThermalStage::Elevated
+    );
+    assert_eq!(
+        ThermalStage::from_celsius(Some(77.9)),
+        ThermalStage::Elevated
+    );
     assert_eq!(ThermalStage::from_celsius(Some(78.0)), ThermalStage::Hot);
     assert_eq!(ThermalStage::from_celsius(Some(87.9)), ThermalStage::Hot);
-    assert_eq!(ThermalStage::from_celsius(Some(88.0)), ThermalStage::Critical);
+    assert_eq!(
+        ThermalStage::from_celsius(Some(88.0)),
+        ThermalStage::Critical
+    );
 
     assert_eq!(UtilizationStage::from_percent(0.0), UtilizationStage::Idle);
     assert_eq!(UtilizationStage::from_percent(14.9), UtilizationStage::Idle);
-    assert_eq!(UtilizationStage::from_percent(15.0), UtilizationStage::Light);
-    assert_eq!(UtilizationStage::from_percent(40.0), UtilizationStage::Moderate);
-    assert_eq!(UtilizationStage::from_percent(70.0), UtilizationStage::Heavy);
-    assert_eq!(UtilizationStage::from_percent(90.0), UtilizationStage::Saturated);
-    assert_eq!(UtilizationStage::from_percent(f32::NAN), UtilizationStage::Idle);
+    assert_eq!(
+        UtilizationStage::from_percent(15.0),
+        UtilizationStage::Light
+    );
+    assert_eq!(
+        UtilizationStage::from_percent(40.0),
+        UtilizationStage::Moderate
+    );
+    assert_eq!(
+        UtilizationStage::from_percent(70.0),
+        UtilizationStage::Heavy
+    );
+    assert_eq!(
+        UtilizationStage::from_percent(90.0),
+        UtilizationStage::Saturated
+    );
+    assert_eq!(
+        UtilizationStage::from_percent(f32::NAN),
+        UtilizationStage::Idle
+    );
 }
 
 #[test]
 fn temperature_unit_converts_and_formats() {
     assert_eq!(TemperatureUnit::Celsius.format_short(Some(52.4)), "52°C");
     assert_eq!(TemperatureUnit::Fahrenheit.format_short(Some(0.0)), "32°F");
-    assert_eq!(TemperatureUnit::Fahrenheit.format_short(Some(100.0)), "212°F");
+    assert_eq!(
+        TemperatureUnit::Fahrenheit.format_short(Some(100.0)),
+        "212°F"
+    );
     assert_eq!(TemperatureUnit::Celsius.format_short(None), "--°C");
     assert_eq!(TemperatureUnit::Fahrenheit.format_short(None), "--°F");
 }
@@ -134,7 +166,10 @@ fn paths_respect_installed_and_portable_conventions() {
 
     let installed = AppPaths::resolve_with(InstallKind::WindowsInstaller, &home, &exe_dir);
     assert_eq!(installed.root_dir, home.join(".Wisp"));
-    assert_eq!(installed.config_file, home.join(".Wisp").join("config.toml"));
+    assert_eq!(
+        installed.config_file,
+        home.join(".Wisp").join("config.toml")
+    );
     assert_eq!(installed.logs_dir, home.join(".Wisp").join("logs"));
     assert!(!installed.install_kind.is_portable());
 
@@ -348,7 +383,15 @@ fn updater_manifest_evaluation_enforces_security_and_install_kind() {
     // HTTP release_url rejected
     let mut bad_url = sample_manifest("0.2.0", false);
     bad_url.release_url = "http://github.com/1gcat/Wisp/releases/tag/v0.2.0".into();
-    assert!(evaluate_manifest(&bad_url, "0.1.0", InstallKind::WindowsInstaller, Some("x64")).is_err());
+    assert!(
+        evaluate_manifest(
+            &bad_url,
+            "0.1.0",
+            InstallKind::WindowsInstaller,
+            Some("x64")
+        )
+        .is_err()
+    );
 
     let trimmed = trim_release_notes("Line 1\n\n\nLine 2\n\n## 产物说明\nfoo");
     assert_eq!(trimmed, "Line 1\n\nLine 2");
@@ -463,7 +506,11 @@ async fn updater_downloader_verifies_sha256_caches_and_cancels_cleanly() {
     .await
     .unwrap_err();
     assert!(matches!(err, DownloadError::Cancelled));
-    assert!(!dir.path().join("Wisp-0.3.0-windows-x64-setup.exe.part").exists());
+    assert!(
+        !dir.path()
+            .join("Wisp-0.3.0-windows-x64-setup.exe.part")
+            .exists()
+    );
 
     server.abort();
 }
