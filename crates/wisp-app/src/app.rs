@@ -8,7 +8,7 @@ use std::time::Duration;
 use cpui::{App, AppControl, Bitmap, Options, Ui, Waker, Window};
 use cpui_desktop::{SingleInstance, Tray, TrayEvent};
 use parking_lot::{Mutex, RwLock};
-use tracing::{info, warn};
+use tracing::{debug, info, warn};
 use wisp_core::config::WispConfig;
 use wisp_core::i18n::I18n;
 use wisp_core::model::{
@@ -18,7 +18,9 @@ use wisp_core::model::{
 use wisp_core::paths::AppPaths;
 use wisp_core::updater::{CheckTrigger, UpdateManager, UpdateState};
 use wisp_platform::shell::{InstallerLaunchResult, launch_installer, open_folder, open_url};
-use wisp_platform::theme::{WindowsSystemThemes, query_system_themes, start_theme_watcher};
+use wisp_platform::theme::{
+    WindowsSystemThemes, apply_tray_menu_theme, query_system_themes, start_theme_watcher,
+};
 use wisp_sensors::HardwareMonitor;
 use wisp_tray_art::TrayRenderInput;
 
@@ -65,6 +67,7 @@ pub struct WispApp {
     gpu_history: MetricSeries,
     system_themes: WindowsSystemThemes,
     applied_theme: Option<ResolvedTheme>,
+    applied_tray_menu_theme: Option<ResolvedTheme>,
     update_state: UpdateState,
     brand_icon: Bitmap,
     live_tray_icon: Bitmap,
@@ -190,6 +193,7 @@ impl WispApp {
             gpu_history: MetricSeries::with_capacity(HISTORY_CAPACITY),
             system_themes,
             applied_theme: None,
+            applied_tray_menu_theme: None,
             update_state: UpdateState::Idle,
             brand_icon,
             live_tray_icon,
@@ -219,6 +223,7 @@ impl WispApp {
             pawnio_detected: false,
             hwinfo_active: false,
         };
+        app.sync_tray_menu_theme();
         app.refresh_style_previews();
         app
     }
@@ -272,6 +277,7 @@ impl WispApp {
             gpu_history,
             system_themes,
             applied_theme: None,
+            applied_tray_menu_theme: None,
             update_state: UpdateState::Idle,
             brand_icon,
             live_tray_icon,
@@ -288,6 +294,7 @@ impl WispApp {
             pawnio_detected: false,
             hwinfo_active: false,
         };
+        app.sync_tray_menu_theme();
         app.refresh_style_previews();
         app
     }
@@ -322,6 +329,24 @@ impl WispApp {
         &self.paths
     }
 
+    /// Returns the resolved theme last synchronized to the Windows native tray context menu.
+    #[must_use]
+    pub fn applied_tray_menu_theme(&self) -> Option<ResolvedTheme> {
+        self.applied_tray_menu_theme
+    }
+
+    /// Updates cached Windows OS themes and immediately synchronizes tray icon & context menu theme,
+    /// including while Wisp is running minimized in the system tray without an open window.
+    pub fn apply_system_themes(&mut self, next: WindowsSystemThemes) {
+        if next == self.system_themes {
+            return;
+        }
+        self.system_themes = next;
+        self.sync_tray_menu_theme();
+        self.refresh_live_tray_icon();
+        self.refresh_style_previews();
+    }
+
     /// Standard CPUI window `Options` for Wisp's main window.
     #[must_use]
     pub fn window_options(theme_pref: ThemePreference) -> Options {
@@ -353,12 +378,13 @@ impl WispApp {
             return;
         };
 
-        self.system_themes = *rt.system_themes.read();
+        let next_themes = *rt.system_themes.read();
+        let telemetry_updated = rt.telemetry_dirty.swap(false, Ordering::AcqRel);
         self.update_state = rt.updater.snapshot();
         self.pawnio_detected = rt.pawnio_detected.load(Ordering::Relaxed);
         self.hwinfo_active = rt.hwinfo_active.load(Ordering::Relaxed);
 
-        if rt.telemetry_dirty.swap(false, Ordering::AcqRel) {
+        if telemetry_updated {
             let next = rt.snapshot.read().clone();
             if next.timestamp_ms > 0 {
                 self.cpu_history.push(MetricPoint::new(
@@ -374,10 +400,15 @@ impl WispApp {
                     ));
                 }
                 self.snapshot = next;
+                self.system_themes = next_themes;
+                self.sync_tray_menu_theme();
                 self.refresh_live_tray_icon();
                 self.refresh_style_previews();
+                return;
             }
         }
+
+        self.apply_system_themes(next_themes);
     }
 
     fn refresh_live_tray_icon(&mut self) {
@@ -481,6 +512,7 @@ impl WispApp {
         self.refresh_live_tray_icon();
         self.last_preview_key = None;
         self.refresh_style_previews();
+        self.sync_tray_menu_theme();
         self.refresh_tray_menu_if_needed();
     }
 
@@ -583,6 +615,19 @@ impl WispApp {
             rt.updater.cancel_download();
         }
     }
+    fn sync_tray_menu_theme(&mut self) {
+        let resolved = self.resolved_ui_theme();
+        if self.applied_tray_menu_theme == Some(resolved) {
+            return;
+        }
+        let applied = apply_tray_menu_theme(resolved);
+        debug!(
+            ?resolved,
+            applied, "synchronized Windows tray context menu theme"
+        );
+        self.applied_tray_menu_theme = Some(resolved);
+    }
+
     fn apply_cpui_theme(&mut self, ui: &mut Ui<'_>, resolved: ResolvedTheme) {
         if self.applied_theme != Some(resolved) {
             let cur = ui.theme();
@@ -592,6 +637,7 @@ impl WispApp {
             ui.set_theme(next);
             self.applied_theme = Some(resolved);
         }
+        self.sync_tray_menu_theme();
     }
 }
 
@@ -688,6 +734,7 @@ impl App for WispApp {
                     tray.set_tooltip(&tip);
                     self.last_tray_tooltip = tip;
                     self.tray = Some(tray);
+                    self.sync_tray_menu_theme();
                     self.refresh_tray_menu_if_needed();
                 }
                 Err(err) => {

@@ -1,14 +1,51 @@
 use std::path::Path;
 
+use wisp_core::model::ResolvedTheme;
 use wisp_platform::autostart::format_autostart_command;
 use wisp_platform::shell::{InstallerLaunchResult, launch_installer, validate_external_url};
-use wisp_platform::theme::query_system_themes;
+use wisp_platform::theme::{apply_tray_menu_theme, query_system_themes};
 
 #[test]
 fn query_system_themes_succeeds_on_windows() {
     let themes = query_system_themes();
     // Both fields should resolve cleanly to Light or Dark without panicking.
     let _ = (themes.app, themes.taskbar);
+}
+
+#[cfg(windows)]
+#[test]
+fn apply_tray_menu_theme_toggles_windows_dark_menu_mode() {
+    use windows::Win32::System::LibraryLoader::{
+        GetProcAddress, LOAD_LIBRARY_SEARCH_SYSTEM32, LoadLibraryExW,
+    };
+    use windows::core::{PCSTR, w};
+
+    type IsDarkModeAllowedForAppFn = unsafe extern "system" fn() -> bool;
+
+    // SAFETY: Loads system uxtheme.dll and resolves ordinal 139 (IsDarkModeAllowedForApp).
+    let is_dark_allowed = || -> Option<bool> {
+        unsafe {
+            let module =
+                LoadLibraryExW(w!("uxtheme.dll"), None, LOAD_LIBRARY_SEARCH_SYSTEM32).ok()?;
+            let proc = GetProcAddress(module, PCSTR::from_raw(139usize as *const u8))?;
+            let func: IsDarkModeAllowedForAppFn = std::mem::transmute(proc);
+            Some(func())
+        }
+    };
+
+    let original = query_system_themes().app;
+
+    assert!(apply_tray_menu_theme(ResolvedTheme::Dark));
+    assert_eq!(is_dark_allowed(), Some(true));
+
+    assert!(apply_tray_menu_theme(ResolvedTheme::Light));
+    assert_eq!(is_dark_allowed(), Some(false));
+
+    assert!(apply_tray_menu_theme(ResolvedTheme::Dark));
+    assert_eq!(is_dark_allowed(), Some(true));
+
+    // Restore process menu theme to current OS app theme.
+    let _ = apply_tray_menu_theme(original);
 }
 
 #[test]

@@ -9,6 +9,7 @@ use wisp_core::model::{
 };
 use wisp_core::paths::{AppPaths, InstallKind};
 use wisp_core::updater::{InstallerAsset, ReleaseInfo, UpdateState};
+use wisp_platform::theme::WindowsSystemThemes;
 
 fn sample_snapshot() -> HardwareSnapshot {
     HardwareSnapshot {
@@ -182,4 +183,100 @@ fn updates_view_distinguishes_installed_auto_upgrade_from_portable_download_link
     assert!(h2.find(Role::Button, "Open Download Page").is_some());
     assert!(h2.find(Role::Button, "Download & Install").is_none());
     let _ = Arc::new(());
+}
+
+#[test]
+fn tray_menu_theme_follows_ui_theme_switches_and_header_toggle() {
+    let dir = tempfile::tempdir().unwrap();
+    let app = make_headless_app(
+        dir.path(),
+        InstallKind::WindowsInstaller,
+        LanguagePreference::English,
+        ThemePreference::Light,
+    );
+    assert_eq!(app.applied_tray_menu_theme(), Some(ResolvedTheme::Light));
+
+    let mut harness = Harness::with(Setup::new().size(860, 620), app);
+
+    // Header 1-click theme button toggles Light -> Dark.
+    harness.click(Role::Button, "Theme");
+    assert_eq!(
+        harness.app.applied_tray_menu_theme(),
+        Some(ResolvedTheme::Dark)
+    );
+    assert!(harness.ctx.theme().is_dark());
+
+    // Appearance tab segmented control switches Dark -> Light -> System (OS is Dark).
+    harness.click(Role::Button, "Tray & Style");
+    harness.click(Role::RadioButton, "Light");
+    assert_eq!(
+        harness.app.applied_tray_menu_theme(),
+        Some(ResolvedTheme::Light)
+    );
+
+    let theme_system = harness
+        .all(Role::RadioButton)
+        .into_iter()
+        .find(|el| el.name() == Some("System"))
+        .expect("Theme System radio button");
+    harness.click_at(theme_system.center());
+    assert_eq!(harness.app.config().theme, ThemePreference::System);
+    assert_eq!(
+        harness.app.applied_tray_menu_theme(),
+        Some(ResolvedTheme::Dark)
+    );
+}
+
+#[test]
+fn tray_menu_theme_follows_system_theme_changes_even_when_minimized() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut system_app = make_headless_app(
+        dir.path(),
+        InstallKind::WindowsInstaller,
+        LanguagePreference::English,
+        ThemePreference::System,
+    );
+    assert_eq!(
+        system_app.applied_tray_menu_theme(),
+        Some(ResolvedTheme::Dark)
+    );
+
+    // No UI frame rendered (simulates minimized-to-tray background mode).
+    system_app.apply_system_themes(WindowsSystemThemes {
+        app: ResolvedTheme::Light,
+        taskbar: ResolvedTheme::Light,
+    });
+    assert_eq!(
+        system_app.applied_tray_menu_theme(),
+        Some(ResolvedTheme::Light)
+    );
+
+    system_app.apply_system_themes(WindowsSystemThemes {
+        app: ResolvedTheme::Dark,
+        taskbar: ResolvedTheme::Dark,
+    });
+    assert_eq!(
+        system_app.applied_tray_menu_theme(),
+        Some(ResolvedTheme::Dark)
+    );
+
+    // Explicit Light preference ignores OS dark/light flips.
+    let mut pinned_app = make_headless_app(
+        dir.path(),
+        InstallKind::WindowsInstaller,
+        LanguagePreference::English,
+        ThemePreference::Light,
+    );
+    assert_eq!(
+        pinned_app.applied_tray_menu_theme(),
+        Some(ResolvedTheme::Light)
+    );
+    pinned_app.apply_system_themes(WindowsSystemThemes {
+        app: ResolvedTheme::Dark,
+        taskbar: ResolvedTheme::Dark,
+    });
+    assert_eq!(
+        pinned_app.applied_tray_menu_theme(),
+        Some(ResolvedTheme::Light)
+    );
 }
