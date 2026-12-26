@@ -4361,6 +4361,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "winresource"
+version = "0.1.34"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a2bc6d36480b829272a5bdabf08e6dca8004761c1da7e35efef800540c66221b"
+dependencies = [
+ "toml",
+ "version_check",
+]
+
+[[package]]
 name = "wisp-app"
 version = "0.1.0"
 dependencies = [
@@ -4374,6 +4384,7 @@ dependencies = [
  "tempfile",
  "tokio",
  "tracing",
+ "winresource",
  "wisp-core",
  "wisp-platform",
  "wisp-sensors",
@@ -4384,7 +4395,6 @@ dependencies = [
 name = "wisp-core"
 version = "0.1.0"
 dependencies = [
- "anyhow",
  "axum",
  "dirs",
  "futures-util",
