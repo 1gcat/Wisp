@@ -2,7 +2,7 @@
 ; Parameters injected by xtask: /DAppVersion, /DTargetTriple, /DArchLabel, /DRepoRoot
 
 #ifndef AppVersion
-  #define AppVersion "0.1.0"
+  #define AppVersion "0.1.1"
 #endif
 #ifndef TargetTriple
   #define TargetTriple "x86_64-pc-windows-msvc"
