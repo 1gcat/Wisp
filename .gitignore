@@ -1,0 +1,15 @@
+/target
+/xtask/target
+/*.exe
+/*.zip
+/latest.json
+**/*.rs.bk
+*.pdb
+.DS_Store
+Thumbs.db
+.codegraph/
+.idea/
+.vscode/
+*.log
+superpowers/
+.superpowers/

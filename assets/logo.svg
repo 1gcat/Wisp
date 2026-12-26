@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="48" y1="32" x2="464" y2="480" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#131D31" />
+      <stop offset="55%" stop-color="#0B111E" />
+      <stop offset="100%" stop-color="#080C15" />
+    </linearGradient>
+    <radialGradient id="auraCool" cx="38%" cy="68%" r="54%">
+      <stop offset="0%" stop-color="#22D3EE" stop-opacity="0.28" />
+      <stop offset="60%" stop-color="#0EA5E9" stop-opacity="0.08" />
+      <stop offset="100%" stop-color="#0B111E" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="auraWarm" cx="68%" cy="32%" r="46%">
+      <stop offset="0%" stop-color="#F59E0B" stop-opacity="0.24" />
+      <stop offset="55%" stop-color="#F97316" stop-opacity="0.07" />
+      <stop offset="100%" stop-color="#0B111E" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="rim" x1="64" y1="40" x2="448" y2="472" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.24" />
+      <stop offset="45%" stop-color="#38BDF8" stop-opacity="0.12" />
+      <stop offset="100%" stop-color="#F59E0B" stop-opacity="0.18" />
+    </linearGradient>
+    <linearGradient id="wispCool" x1="120" y1="405" x2="315" y2="108" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0284C7" />
+      <stop offset="38%" stop-color="#22D3EE" />
+      <stop offset="78%" stop-color="#5EEAD4" />
+      <stop offset="100%" stop-color="#E0F2FE" />
+    </linearGradient>
+    <linearGradient id="wispWarm" x1="215" y1="408" x2="388" y2="140" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#14B8A6" />
+      <stop offset="44%" stop-color="#38BDF8" />
+      <stop offset="76%" stop-color="#FBBF24" />
+      <stop offset="100%" stop-color="#FB7185" />
+    </linearGradient>
+    <linearGradient id="wispCenter" x1="196" y1="382" x2="298" y2="165" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#67E8F9" stop-opacity="0.88" />
+      <stop offset="55%" stop-color="#A7F3D0" stop-opacity="0.94" />
+      <stop offset="100%" stop-color="#FDE68A" stop-opacity="0.98" />
+    </linearGradient>
+    <radialGradient id="sparkGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#FEF3C7" stop-opacity="1" />
+      <stop offset="45%" stop-color="#FBBF24" stop-opacity="0.55" />
+      <stop offset="100%" stop-color="#F59E0B" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+
+  <!-- Squircle obsidian container -->
+  <rect x="20" y="20" width="472" height="472" rx="112" fill="url(#bg)" />
+  <rect x="20" y="20" width="472" height="472" rx="112" fill="url(#auraCool)" />
+  <rect x="20" y="20" width="472" height="472" rx="112" fill="url(#auraWarm)" />
+  <rect x="22" y="22" width="468" height="468" rx="110" stroke="url(#rim)" stroke-width="4" />
+
+  <!-- Subtle instrument arc dial backdrop -->
+  <circle cx="256" cy="264" r="168" stroke="#94A3B8" stroke-opacity="0.09" stroke-width="2" />
+  <path d="M 118 358 A 168 168 0 1 1 394 358" stroke="#38BDF8" stroke-opacity="0.16" stroke-width="3" stroke-linecap="round" />
+
+  <!-- Left ascending mist ribbon (CPU — cool ethereal stream forming left crest of subtle W) -->
+  <path
+    d="M 152 384
+       C 104 334, 102 256, 148 202
+       C 178 166, 214 148, 224 102
+       C 238 148, 226 196, 198 238
+       C 174 274, 174 318, 206 346
+       C 226 364, 248 372, 260 390
+       C 214 398, 178 402, 152 384 Z"
+    fill="url(#wispCool)"
+  />
+
+  <!-- Center harmonic filament (bridging cool mist into warm luminous crest) -->
+  <path
+    d="M 216 374
+       C 194 336, 206 286, 240 246
+       C 268 212, 286 174, 276 124
+       C 304 156, 312 208, 286 258
+       C 266 296, 256 332, 274 366
+       C 254 382, 232 386, 216 374 Z"
+    fill="url(#wispCenter)"
+  />
+
+  <!-- Right ascending thermal wisp (GPU — teal to amber/ember tail completing graceful W silhouette) -->
+  <path
+    d="M 278 390
+       C 278 354, 304 322, 326 286
+       C 350 246, 356 202, 336 164
+       C 374 188, 396 242, 386 298
+       C 378 346, 342 384, 294 396
+       C 286 398, 278 396, 278 390 Z"
+    fill="url(#wispWarm)"
+  />
+
+  <!-- Luminous floating wisp spark above crest -->
+  <circle cx="316" cy="116" r="34" fill="url(#sparkGlow)" />
+  <circle cx="316" cy="116" r="10.5" fill="#FEF9C3" />
+</svg>

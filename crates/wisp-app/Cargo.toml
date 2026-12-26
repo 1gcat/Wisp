@@ -1,0 +1,39 @@
+[package]
+name = "wisp-app"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license-file.workspace = true
+repository.workspace = true
+description = "Wisp native CPUI desktop hardware monitor"
+publish = false
+
+[[bin]]
+name = "Wisp"
+path = "src/main.rs"
+
+[lints]
+workspace = true
+
+[features]
+default = []
+portable = ["wisp-core/portable"]
+
+[dependencies]
+anyhow.workspace = true
+cpui.workspace = true
+cpui-desktop.workspace = true
+cpui-icons.workspace = true
+parking_lot.workspace = true
+tokio = { workspace = true, features = ["rt-multi-thread", "sync", "time"] }
+tracing.workspace = true
+wisp-core.workspace = true
+wisp-platform.workspace = true
+wisp-sensors.workspace = true
+wisp-tray-art.workspace = true
+
+[dev-dependencies]
+cpui-test.workspace = true
+image.workspace = true
+tempfile.workspace = true

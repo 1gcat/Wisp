@@ -1,0 +1,17 @@
+[package]
+name = "wisp-tray-art"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license-file.workspace = true
+repository.workspace = true
+description = "High-precision procedural RGBA tray icon renderer for Wisp"
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+tiny-skia.workspace = true
+wisp-core.workspace = true
