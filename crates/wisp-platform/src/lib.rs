@@ -21,3 +21,25 @@ pub enum PlatformError {
     #[error("theme monitor failed: {0}")]
     ThemeMonitorFailed(String),
 }
+
+/// Returns the native physical pixel edge length of a Windows system tray icon (`SM_CXSMICON`),
+/// clamped to at least 16px.
+///
+/// Rendering tray artwork directly at this size lets `cpui-desktop` pass the RGBA buffer through
+/// 1:1 into `CreateIconIndirect`, avoiding secondary non-integer downsampling blur on 125%/150%/175%
+/// DPI displays.
+#[must_use]
+pub fn query_tray_icon_size() -> u32 {
+    #[cfg(windows)]
+    {
+        use windows::Win32::UI::WindowsAndMessaging::{GetSystemMetrics, SM_CXSMICON};
+
+        // SAFETY: `GetSystemMetrics` takes a constant system metric index with no memory safety preconditions.
+        let raw = unsafe { GetSystemMetrics(SM_CXSMICON) };
+        u32::try_from(raw).unwrap_or(16).clamp(16, 128)
+    }
+    #[cfg(not(windows))]
+    {
+        32
+    }
+}

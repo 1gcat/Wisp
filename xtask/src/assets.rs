@@ -532,7 +532,7 @@ fn compose_tray_styles_showcase() -> Result<RgbaImage> {
   <rect x="1" y="1" width="{bw}" height="{bh}" rx="23" stroke="#23304A" stroke-width="2" />
 
   <text x="56" y="64" font-family="Segoe UI, Inter, sans-serif" font-size="28" font-weight="700" fill="#F8FAFC">Wisp Dynamic Tray Icon Styles</text>
-  <text x="56" y="92" font-family="Segoe UI, Inter, sans-serif" font-size="15" fill="#94A3B8">5 procedural 2× supersampled styles reacting seamlessly to CPU &amp; GPU thermal and utilization stages</text>
+  <text x="56" y="92" font-family="Segoe UI, Inter, sans-serif" font-size="15" fill="#94A3B8">5 full-bleed procedural 4× supersampled styles reacting seamlessly to CPU &amp; GPU thermal and utilization stages</text>
   <rect x="420" y="158" width="1040" height="4" rx="2" fill="url(#spectrum)" opacity="0.85" />
 
 {cols_svg}

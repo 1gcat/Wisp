@@ -77,14 +77,14 @@ pub struct TaskbarChrome {
 pub fn taskbar_chrome(theme: ResolvedTheme) -> TaskbarChrome {
     match theme {
         ResolvedTheme::Dark => TaskbarChrome {
-            badge_bg: Color::from_rgba8(13, 18, 30, 238),
-            badge_border: Color::from_rgba8(255, 255, 255, 42),
-            track: Color::from_rgba8(255, 255, 255, 36),
+            badge_bg: Color::from_rgba8(12, 18, 30, 246),
+            badge_border: Color::from_rgba8(255, 255, 255, 56),
+            track: Color::from_rgba8(255, 255, 255, 42),
         },
         ResolvedTheme::Light => TaskbarChrome {
-            badge_bg: Color::from_rgba8(24, 32, 48, 236),
-            badge_border: Color::from_rgba8(15, 23, 42, 72),
-            track: Color::from_rgba8(255, 255, 255, 48),
+            badge_bg: Color::from_rgba8(20, 28, 44, 244),
+            badge_border: Color::from_rgba8(15, 23, 42, 92),
+            track: Color::from_rgba8(255, 255, 255, 52),
         },
     }
 }

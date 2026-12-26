@@ -280,3 +280,43 @@ fn tray_menu_theme_follows_system_theme_changes_even_when_minimized() {
         Some(ResolvedTheme::Light)
     );
 }
+
+#[test]
+fn startup_autostart_reconciliation_syncs_installer_registry_state_to_settings_ui() {
+    let dir = tempfile::tempdir().unwrap();
+    let paths = AppPaths::resolve_with(InstallKind::WindowsInstaller, dir.path(), dir.path());
+
+    // Installer checked autostart -> HKCU\...\Run\Wisp exists, while config.toml is absent/default (false).
+    let mut cfg = WispConfig {
+        language: LanguagePreference::English,
+        theme: ThemePreference::Dark,
+        check_updates_on_startup: false,
+        ..WispConfig::default()
+    };
+    assert!(!cfg.start_with_windows);
+    assert!(WispApp::reconcile_autostart_state(&mut cfg, Some(true)));
+    assert!(cfg.start_with_windows);
+    // Manual launch after install must still show main window (do not force start_minimized on).
+    assert!(!cfg.start_minimized);
+
+    // Repeating with the same OS state reports no further change.
+    assert!(!WispApp::reconcile_autostart_state(&mut cfg, Some(true)));
+
+    // Render Appearance & Behavior tab and verify the Launch at Windows sign-in switch is checked.
+    let app = WispApp::new_headless(cfg.clone(), paths, sample_snapshot(), ResolvedTheme::Dark);
+    let mut harness = Harness::with(Setup::new().size(860, 620), app);
+    harness.click(Role::Button, "Tray & Style");
+    let switch = harness
+        .find(Role::Switch, "Launch at Windows sign-in")
+        .expect("autostart switch");
+    assert_eq!(switch.node.toggled(), Some(cpui::accesskit::Toggled::True));
+
+    // If the user disables Wisp externally (e.g. Task Manager), reconciliation turns it back off.
+    assert!(WispApp::reconcile_autostart_state(&mut cfg, Some(false)));
+    assert!(!cfg.start_with_windows);
+
+    // A transient OS query error (`None`) leaves persisted config untouched.
+    cfg.start_with_windows = true;
+    assert!(!WispApp::reconcile_autostart_state(&mut cfg, None));
+    assert!(cfg.start_with_windows);
+}

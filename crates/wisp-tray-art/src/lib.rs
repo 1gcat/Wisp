@@ -1,4 +1,4 @@
-//! High-precision 2x-SSAA procedural RGBA tray icon renderer for **Wisp**.
+//! High-precision supersampled procedural RGBA tray icon renderer for **Wisp**.
 //!
 //! Renders five distinct styles (`WispFlame`, `ThermalRing`, `DualBars`, `DigitalDuo`,
 //! `MinimalOrb`) reacting dynamically to CPU & GPU temperature stages and utilization intensity.
@@ -84,12 +84,14 @@ impl TrayRenderInput {
     }
 }
 
-/// Renders `style` into a `size × size` straight RGBA icon using 2x supersampled anti-aliasing.
+/// Renders `style` into a `size × size` straight RGBA icon using supersampled anti-aliasing
+/// (4x SSAA for tray & preview sizes `<= 64px`, 2x SSAA for larger sizes).
 #[optimize(speed)]
 #[must_use]
 pub fn render_tray_icon(style: TrayStyleId, input: &TrayRenderInput, size: u32) -> TrayIconBuffer {
     let target = size.clamp(16, 256);
-    let ss_size = target * 2;
+    let ss_factor = if target <= 64 { 4 } else { 2 };
+    let ss_size = target * ss_factor;
     let mut pixmap = Pixmap::new(ss_size, ss_size).expect("allocate supersampled tray pixmap");
     let scale = ss_size as f32 / 64.0;
     let transform = Transform::from_scale(scale, scale);
@@ -102,7 +104,7 @@ pub fn render_tray_icon(style: TrayStyleId, input: &TrayRenderInput, size: u32) 
         TrayStyleId::MinimalOrb => styles::draw_minimal_orb(&mut pixmap, transform, input),
     }
 
-    let rgba = downsample_2x_and_unpremultiply(pixmap.data(), ss_size, target);
+    let rgba = downsample_box_and_unpremultiply(pixmap.data(), ss_size, target, ss_factor);
     TrayIconBuffer {
         width: target,
         height: target,
@@ -110,36 +112,39 @@ pub fn render_tray_icon(style: TrayStyleId, input: &TrayRenderInput, size: u32) 
     }
 }
 
-/// 2x2 box-filter downsample from `tiny-skia`'s premultiplied RGBA into straight RGBA.
+/// `factor × factor` box-filter downsample from `tiny-skia`'s premultiplied RGBA into straight RGBA.
 #[optimize(speed)]
-fn downsample_2x_and_unpremultiply(src: &[u8], src_w: u32, dst_size: u32) -> Vec<u8> {
+fn downsample_box_and_unpremultiply(src: &[u8], src_w: u32, dst_size: u32, factor: u32) -> Vec<u8> {
     let mut dst = vec![0_u8; (dst_size * dst_size * 4) as usize];
     let stride = (src_w * 4) as usize;
+    let f = factor as usize;
+    let samples = factor * factor;
+    let half = samples / 2;
 
     for y in 0..dst_size as usize {
-        let sy0 = (y * 2) * stride;
-        let sy1 = (y * 2 + 1) * stride;
         for x in 0..dst_size as usize {
-            let sx0 = x * 8;
-            let sx1 = sx0 + 4;
+            let mut sum_r = 0_u32;
+            let mut sum_g = 0_u32;
+            let mut sum_b = 0_u32;
+            let mut sum_a = 0_u32;
 
-            let p00 = &src[sy0 + sx0..sy0 + sx0 + 4];
-            let p10 = &src[sy0 + sx1..sy0 + sx1 + 4];
-            let p01 = &src[sy1 + sx0..sy1 + sx0 + 4];
-            let p11 = &src[sy1 + sx1..sy1 + sx1 + 4];
+            let base_sy = y * f;
+            let base_sx = x * f;
+            for oy in 0..f {
+                let row = (base_sy + oy) * stride;
+                for ox in 0..f {
+                    let si = row + (base_sx + ox) * 4;
+                    sum_r += u32::from(src[si]);
+                    sum_g += u32::from(src[si + 1]);
+                    sum_b += u32::from(src[si + 2]);
+                    sum_a += u32::from(src[si + 3]);
+                }
+            }
 
-            let pr =
-                (u32::from(p00[0]) + u32::from(p10[0]) + u32::from(p01[0]) + u32::from(p11[0]) + 2)
-                    / 4;
-            let pg =
-                (u32::from(p00[1]) + u32::from(p10[1]) + u32::from(p01[1]) + u32::from(p11[1]) + 2)
-                    / 4;
-            let pb =
-                (u32::from(p00[2]) + u32::from(p10[2]) + u32::from(p01[2]) + u32::from(p11[2]) + 2)
-                    / 4;
-            let a =
-                (u32::from(p00[3]) + u32::from(p10[3]) + u32::from(p01[3]) + u32::from(p11[3]) + 2)
-                    / 4;
+            let pr = (sum_r + half) / samples;
+            let pg = (sum_g + half) / samples;
+            let pb = (sum_b + half) / samples;
+            let a = (sum_a + half) / samples;
 
             let di = (y * dst_size as usize + x) * 4;
             if a == 0 {

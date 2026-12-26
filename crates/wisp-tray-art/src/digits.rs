@@ -44,7 +44,7 @@ pub fn draw_digits(
         return;
     }
 
-    let gap = cell * 1.1;
+    let gap = cell * 0.95;
     let glyph_px = GLYPH_W as f32 * cell;
     let total_w = chars.len() as f32 * glyph_px + (chars.len().saturating_sub(1)) as f32 * gap;
     let start_x = x + ((width - total_w) * 0.5).max(0.0);

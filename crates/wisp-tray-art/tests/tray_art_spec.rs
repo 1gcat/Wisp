@@ -128,3 +128,104 @@ fn thermal_stage_palette_has_distinct_colors_for_all_stages() {
         }
     }
 }
+
+fn alpha_bounding_box(rgba: &[u8], size: u32, alpha_threshold: u8) -> Option<(u32, u32, u32, u32)> {
+    let mut min_x = size;
+    let mut min_y = size;
+    let mut max_x = 0_u32;
+    let mut max_y = 0_u32;
+    let mut found = false;
+
+    for y in 0..size {
+        for x in 0..size {
+            let idx = ((y * size + x) * 4) as usize;
+            if rgba[idx + 3] >= alpha_threshold {
+                found = true;
+                min_x = min_x.min(x);
+                min_y = min_y.min(y);
+                max_x = max_x.max(x);
+                max_y = max_y.max(y);
+            }
+        }
+    }
+    found.then_some((min_x, min_y, max_x, max_y))
+}
+
+fn foreground_bounding_box(rgba: &[u8], size: u32) -> Option<(u32, u32, u32, u32)> {
+    let mut min_x = size;
+    let mut min_y = size;
+    let mut max_x = 0_u32;
+    let mut max_y = 0_u32;
+    let mut found = false;
+
+    for y in 0..size {
+        for x in 0..size {
+            let idx = ((y * size + x) * 4) as usize;
+            let [r, g, b, a] = [rgba[idx], rgba[idx + 1], rgba[idx + 2], rgba[idx + 3]];
+            // Distinguish luminous telemetry artwork from the dark slate badge backdrop (r,g,b <= ~55).
+            let max_ch = r.max(g).max(b);
+            if a >= 180 && max_ch >= 95 {
+                found = true;
+                min_x = min_x.min(x);
+                min_y = min_y.min(y);
+                max_x = max_x.max(x);
+                max_y = max_y.max(y);
+            }
+        }
+    }
+    found.then_some((min_x, min_y, max_x, max_y))
+}
+
+#[test]
+fn all_five_styles_fill_full_bleed_tray_bounds_to_maximize_visual_size() {
+    let active = sample_input(78.0, Some(74.0), Some(84.0), Some(82.0));
+
+    for &style in TrayStyleId::ALL {
+        // Every style must reach edge-to-edge across all standard Windows DPI tray icon sizes.
+        for size in [16_u32, 20, 24, 28, 32, 40, 64] {
+            let buf = render_tray_icon(style, &active, size);
+            let (min_x, min_y, max_x, max_y) = alpha_bounding_box(&buf.rgba, size, 80)
+                .unwrap_or_else(|| panic!("{style:?} at {size}px had no opaque pixels"));
+            assert_eq!(
+                (min_x, min_y, max_x, max_y),
+                (0, 0, size - 1, size - 1),
+                "{style:?} at {size}px leaves wasted transparent margin around tray slot"
+            );
+        }
+
+        // Foreground telemetry graphics (not just the dark backdrop) must fill >= 78% of the canvas.
+        let hi = render_tray_icon(style, &active, 64);
+        let (fx0, fy0, fx1, fy1) = foreground_bounding_box(&hi.rgba, 64)
+            .unwrap_or_else(|| panic!("{style:?} had no luminous foreground pixels"));
+        let fg_w = fx1 - fx0 + 1;
+        let fg_h = fy1 - fy0 + 1;
+        assert!(
+            fg_w >= 50 || fg_h >= 50,
+            "{style:?} foreground artwork too small inside 64px slot: {fg_w}x{fg_h} (bbox {fx0},{fy0}..{fx1},{fy1})"
+        );
+    }
+}
+
+#[test]
+fn digital_duo_renders_three_digit_fahrenheit_cleanly_at_native_dpi_sizes() {
+    let hot_f = TrayRenderInput {
+        cpu_usage_percent: 96.0,
+        cpu_temp_c: Some(93.0), // 199°F (3 digits)
+        gpu_usage_percent: Some(98.0),
+        gpu_temp_c: Some(89.0), // 192°F (3 digits)
+        metric_mode: TrayMetricMode::CpuAndGpu,
+        temp_unit: TemperatureUnit::Fahrenheit,
+        taskbar_theme: ResolvedTheme::Dark,
+    };
+
+    for size in [16_u32, 20, 24, 32, 64] {
+        let buf = render_tray_icon(TrayStyleId::DigitalDuo, &hot_f, size);
+        assert_eq!(buf.rgba.len(), (size * size * 4) as usize);
+        let (fx0, fy0, fx1, fy1) = foreground_bounding_box(&buf.rgba, size)
+            .expect("3-digit DigitalDuo must render visible bright digits");
+        assert!(
+            fx1 - fx0 + 1 >= (size * 70) / 100,
+            "3-digit DigitalDuo too narrow at {size}px: bbox {fx0},{fy0}..{fx1},{fy1}"
+        );
+    }
+}

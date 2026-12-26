@@ -347,6 +347,44 @@ impl WispApp {
         self.refresh_style_previews();
     }
 
+    /// Reconciles `config.start_with_windows` against the actual Windows registry state so the
+    /// Settings UI never disagrees with installer tasks or Windows Task Manager Startup Apps.
+    ///
+    /// Returns `true` when `config.start_with_windows` was updated.
+    pub fn reconcile_autostart_state(config: &mut WispConfig, os_enabled: Option<bool>) -> bool {
+        let Some(actual) = os_enabled else {
+            return false;
+        };
+        if config.start_with_windows != actual {
+            config.start_with_windows = actual;
+            true
+        } else {
+            false
+        }
+    }
+
+    fn sync_autostart_from_os(&mut self) {
+        if self.runtime.is_none() {
+            return;
+        }
+        match wisp_platform::autostart::is_autostart_enabled() {
+            Ok(actual) => {
+                if Self::reconcile_autostart_state(&mut self.config, Some(actual)) {
+                    info!(
+                        start_with_windows = actual,
+                        "re-synchronized autostart state from Windows registry"
+                    );
+                    if let Err(err) = self.config.save_atomic(&self.paths.config_file) {
+                        warn!(error = %err, "failed to persist synced autostart config");
+                    }
+                }
+            }
+            Err(err) => {
+                warn!(error = %err, "failed to refresh Windows autostart state");
+            }
+        }
+    }
+
     /// Standard CPUI window `Options` for Wisp's main window.
     #[must_use]
     pub fn window_options(theme_pref: ThemePreference) -> Options {
@@ -411,17 +449,27 @@ impl WispApp {
         self.apply_system_themes(next_themes);
     }
 
-    fn refresh_live_tray_icon(&mut self) {
-        let input = TrayRenderInput::from_snapshot(
+    fn live_tray_render_input(&self) -> TrayRenderInput {
+        TrayRenderInput::from_snapshot(
             &self.snapshot,
             self.config.tray_metric_mode,
             self.config.temperature_unit,
             self.system_themes.taskbar,
-        );
+        )
+    }
+
+    fn render_native_tray_bitmap(&self, input: &TrayRenderInput) -> Bitmap {
+        let native_size = wisp_platform::query_tray_icon_size();
+        render_tray_bitmap(self.config.tray_style, input, native_size)
+    }
+
+    fn refresh_live_tray_icon(&mut self) {
+        let input = self.live_tray_render_input();
         self.live_tray_icon = render_tray_bitmap(self.config.tray_style, &input, 64);
 
         if let Some(tray) = &self.tray {
-            tray.set_icon(&self.live_tray_icon);
+            let native_icon = self.render_native_tray_bitmap(&input);
+            tray.set_icon(&native_icon);
             let tip = format_tray_tooltip(&self.snapshot, self.config.temperature_unit);
             if tip != self.last_tray_tooltip {
                 tray.set_tooltip(&tip);
@@ -574,14 +622,24 @@ impl WispApp {
 
     fn apply_ui_actions(&mut self, actions: UiActions) {
         if let Some(enable) = actions.autostart_toggled
-            && let Ok(exe) = std::env::current_exe()
-            && let Err(err) = wisp_platform::autostart::set_autostart_enabled(
-                enable,
-                &exe,
-                self.config.start_minimized,
-            )
+            && self.runtime.is_some()
         {
-            warn!(error = %err, "failed updating Windows autostart registry entry");
+            let write_result = std::env::current_exe()
+                .map_err(|e| wisp_platform::PlatformError::AutostartFailed(e.to_string()))
+                .and_then(|exe| {
+                    wisp_platform::autostart::set_autostart_enabled(
+                        enable,
+                        &exe,
+                        self.config.start_minimized,
+                    )
+                });
+            if let Err(err) = write_result {
+                warn!(error = %err, "failed updating Windows autostart registry entry");
+                let actual = wisp_platform::autostart::is_autostart_enabled()
+                    .ok()
+                    .unwrap_or(!enable);
+                self.config.start_with_windows = actual;
+            }
         }
         if actions.config_changed {
             self.persist_config();
@@ -727,7 +785,9 @@ impl App for WispApp {
 
         if !self.tray_initialized {
             self.tray_initialized = true;
-            match Tray::new(APP_ID, &self.live_tray_icon) {
+            let input = self.live_tray_render_input();
+            let native_icon = self.render_native_tray_bitmap(&input);
+            match Tray::new(APP_ID, &native_icon) {
                 Ok(tray) => {
                     tray.wake_with(app.waker());
                     let tip = format_tray_tooltip(&self.snapshot, self.config.temperature_unit);
@@ -758,6 +818,9 @@ impl App for WispApp {
         let visible_now = app.is_window_visible(Window::MAIN);
         if visible_now != self.window_visible_cache {
             self.window_visible_cache = visible_now;
+            if visible_now {
+                self.sync_autostart_from_os();
+            }
         }
         self.refresh_tray_menu_if_needed();
 

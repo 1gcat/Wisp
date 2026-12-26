@@ -104,11 +104,12 @@ fn draw_badge_frame(pixmap: &mut Pixmap, transform: Transform, input: &TrayRende
     let mut bg_paint = Paint::default();
     bg_paint.set_color(chrome.badge_bg);
     bg_paint.anti_alias = true;
-    fill_rounded_rect(pixmap, transform, 2.0, 2.0, 60.0, 60.0, 14.0, &bg_paint);
+    // Full-bleed edge-to-edge rounded square maximizes the fixed Windows 16x16 DIP tray slot.
+    fill_rounded_rect(pixmap, transform, 0.0, 0.0, 64.0, 64.0, 9.0, &bg_paint);
 
-    // Subtle crisp rim stroke
+    // Subtle crisp inner rim stroke flush with the 64x64 bounds.
     let mut pb = PathBuilder::new();
-    let (x, y, w, h, r) = (3.0, 3.0, 58.0, 58.0, 13.0);
+    let (x, y, w, h, r) = (0.75, 0.75, 62.5, 62.5, 8.25);
     pb.move_to(x + r, y);
     pb.line_to(x + w - r, y);
     pb.quad_to(x + w, y, x + w, y + r);
@@ -124,7 +125,7 @@ fn draw_badge_frame(pixmap: &mut Pixmap, transform: Transform, input: &TrayRende
         border.set_color(chrome.badge_border);
         border.anti_alias = true;
         let stroke = Stroke {
-            width: 2.0,
+            width: 1.5,
             ..Stroke::default()
         };
         pixmap.stroke_path(&path, &border, &stroke, transform, None);
@@ -143,14 +144,14 @@ pub fn draw_wisp_flame(pixmap: &mut Pixmap, transform: Transform, input: &TrayRe
         m.secondary_color
     };
 
-    // Subtle ambient aura inside badge
+    // Subtle ambient aura inside full-bleed badge
     if let Some(shader) = RadialGradient::new(
-        Point::from_xy(32.0, 40.0),
+        Point::from_xy(32.0, 38.0),
         0.0,
-        Point::from_xy(32.0, 40.0),
-        28.0,
+        Point::from_xy(32.0, 38.0),
+        34.0,
         vec![
-            GradientStop::new(0.0, with_alpha(glow_col, 0.34)),
+            GradientStop::new(0.0, with_alpha(glow_col, 0.36)),
             GradientStop::new(1.0, with_alpha(glow_col, 0.0)),
         ],
         SpreadMode::Pad,
@@ -161,7 +162,7 @@ pub fn draw_wisp_flame(pixmap: &mut Pixmap, transform: Transform, input: &TrayRe
             anti_alias: true,
             ..Paint::default()
         };
-        fill_rounded_rect(pixmap, transform, 4.0, 4.0, 56.0, 56.0, 12.0, &glow);
+        fill_rounded_rect(pixmap, transform, 0.5, 0.5, 63.0, 63.0, 8.5, &glow);
     }
 
     if m.single_mode {
@@ -172,38 +173,38 @@ pub fn draw_wisp_flame(pixmap: &mut Pixmap, transform: Transform, input: &TrayRe
             m.primary_usage,
             m.primary_color,
             m.primary_highlight,
-            1.15,
+            1.55,
         );
     } else {
         // Left wisp = CPU, Right wisp = GPU
         draw_single_wisp_ribbon(
             pixmap,
             transform,
-            22.0,
+            17.8,
             m.primary_usage,
             m.primary_color,
             m.primary_highlight,
-            0.95,
+            1.0,
         );
         draw_single_wisp_ribbon(
             pixmap,
             transform,
-            42.5,
+            46.2,
             m.secondary_usage.unwrap_or(0.0),
             m.secondary_color,
             m.secondary_highlight,
-            0.95,
+            1.0,
         );
     }
 
     // Floating thermal spark above crest when warm/hot/critical
     if peak_stage >= ThermalStage::Elevated {
         let spark_r = match peak_stage {
-            ThermalStage::Elevated => 3.2,
-            ThermalStage::Hot => 4.0,
-            _ => 4.8,
+            ThermalStage::Elevated => 3.8,
+            ThermalStage::Hot => 4.6,
+            _ => 5.4,
         };
-        if let Some(dot) = PathBuilder::from_circle(32.0, 12.5, spark_r) {
+        if let Some(dot) = PathBuilder::from_circle(32.0, 8.5, spark_r) {
             let mut sp = Paint::default();
             sp.set_color(Color::from_rgba8(254, 243, 199, 250));
             sp.anti_alias = true;
@@ -222,25 +223,25 @@ fn draw_single_wisp_ribbon(
     width_scale: f32,
 ) {
     let frac = (usage_percent / 100.0).clamp(0.0, 1.0);
-    let bottom_y = 53.0;
-    let height = 16.0 + frac * 25.0; // 16..41 logical units tall
+    let bottom_y = 60.5;
+    let height = 29.0 + frac * 26.5; // 29..55.5 logical units tall
     let top_y = bottom_y - height;
-    let half_w = (7.2 + frac * 2.8) * width_scale;
+    let half_w = (9.2 + frac * 3.0) * width_scale;
 
     let mut pb = PathBuilder::new();
     pb.move_to(cx, bottom_y);
     pb.cubic_to(
-        cx - half_w * 1.15,
+        cx - half_w * 1.12,
         bottom_y - height * 0.25,
-        cx - half_w * 0.95,
+        cx - half_w * 0.92,
         top_y + height * 0.35,
-        cx + half_w * 0.12,
+        cx + half_w * 0.10,
         top_y,
     );
     pb.cubic_to(
-        cx + half_w * 0.95,
+        cx + half_w * 0.92,
         top_y + height * 0.34,
-        cx + half_w * 1.10,
+        cx + half_w * 1.05,
         bottom_y - height * 0.22,
         cx,
         bottom_y,
@@ -286,10 +287,10 @@ pub fn draw_thermal_ring(pixmap: &mut Pixmap, transform: Transform, input: &Tray
             transform,
             32.0,
             32.0,
-            20.5,
+            24.5,
             start_deg,
             full_sweep,
-            7.5,
+            10.2,
             chrome.track,
         );
         let sweep = (m.primary_usage / 100.0).max(0.06) * full_sweep;
@@ -298,23 +299,23 @@ pub fn draw_thermal_ring(pixmap: &mut Pixmap, transform: Transform, input: &Tray
             transform,
             32.0,
             32.0,
-            20.5,
+            24.5,
             start_deg,
             sweep,
-            7.5,
+            10.2,
             m.primary_color,
         );
     } else {
-        // Outer ring = CPU
+        // Outer ring = CPU (pushed flush toward the full-bleed tray edge)
         stroke_arc(
             pixmap,
             transform,
             32.0,
             32.0,
-            22.0,
+            25.8,
             start_deg,
             full_sweep,
-            6.0,
+            7.4,
             chrome.track,
         );
         let cpu_sweep = (m.primary_usage / 100.0).max(0.06) * full_sweep;
@@ -323,10 +324,10 @@ pub fn draw_thermal_ring(pixmap: &mut Pixmap, transform: Transform, input: &Tray
             transform,
             32.0,
             32.0,
-            22.0,
+            25.8,
             start_deg,
             cpu_sweep,
-            6.0,
+            7.4,
             m.primary_color,
         );
 
@@ -336,10 +337,10 @@ pub fn draw_thermal_ring(pixmap: &mut Pixmap, transform: Transform, input: &Tray
             transform,
             32.0,
             32.0,
-            13.0,
+            15.5,
             start_deg,
             full_sweep,
-            5.5,
+            6.6,
             chrome.track,
         );
         let gpu_sweep = (m.secondary_usage.unwrap_or(0.0) / 100.0).max(0.06) * full_sweep;
@@ -348,10 +349,10 @@ pub fn draw_thermal_ring(pixmap: &mut Pixmap, transform: Transform, input: &Tray
             transform,
             32.0,
             32.0,
-            13.0,
+            15.5,
             start_deg,
             gpu_sweep,
-            5.5,
+            6.6,
             m.secondary_color,
         );
     }
@@ -362,7 +363,7 @@ pub fn draw_thermal_ring(pixmap: &mut Pixmap, transform: Transform, input: &Tray
     } else {
         m.secondary_highlight
     };
-    if let Some(core) = PathBuilder::from_circle(32.0, 32.0, 4.4) {
+    if let Some(core) = PathBuilder::from_circle(32.0, 32.0, 5.4) {
         let mut p = Paint::default();
         p.set_color(core_color);
         p.anti_alias = true;
@@ -414,16 +415,16 @@ pub fn draw_dual_bars(pixmap: &mut Pixmap, transform: Transform, input: &TrayRen
     let chrome = taskbar_chrome(input.taskbar_theme);
     draw_badge_frame(pixmap, transform, input);
 
-    let bar_top = 11.0;
-    let bar_h = 42.0;
+    let bar_top = 4.0;
+    let bar_h = 56.0;
 
     if m.single_mode {
         draw_vertical_bar(
             pixmap,
             transform,
-            19.0,
+            10.0,
             bar_top,
-            26.0,
+            44.0,
             bar_h,
             m.primary_usage,
             chrome.track,
@@ -434,9 +435,9 @@ pub fn draw_dual_bars(pixmap: &mut Pixmap, transform: Transform, input: &TrayRen
         draw_vertical_bar(
             pixmap,
             transform,
-            11.0,
+            4.5,
             bar_top,
-            18.5,
+            25.0,
             bar_h,
             m.primary_usage,
             chrome.track,
@@ -448,7 +449,7 @@ pub fn draw_dual_bars(pixmap: &mut Pixmap, transform: Transform, input: &TrayRen
             transform,
             34.5,
             bar_top,
-            18.5,
+            25.0,
             bar_h,
             m.secondary_usage.unwrap_or(0.0),
             chrome.track,
@@ -502,7 +503,7 @@ fn draw_vertical_bar(
 
     // Bright peak cap line for instant visual anchor
     let mut cap = Paint::default();
-    cap.set_color(Color::from_rgba8(255, 255, 255, 220));
+    cap.set_color(Color::from_rgba8(255, 255, 255, 232));
     cap.anti_alias = true;
     fill_rounded_rect(
         pixmap,
@@ -510,8 +511,8 @@ fn draw_vertical_bar(
         x + 2.0,
         fill_y + 1.0,
         w - 4.0,
-        2.4,
-        1.2,
+        3.2,
+        1.5,
         &cap,
     );
 }
@@ -523,14 +524,18 @@ pub fn draw_digital_duo(pixmap: &mut Pixmap, transform: Transform, input: &TrayR
 
     if m.single_mode {
         let text = format_tray_digits(m.cpu_display_temp, Some(m.primary_usage));
-        let cell = if text.len() >= 3 { 3.2 } else { 4.5 };
+        let (cell, y) = if text.len() >= 3 {
+            (4.0, 16.0)
+        } else {
+            (6.2, 9.5)
+        };
         draw_digits(
             pixmap,
             transform,
             &text,
-            6.0,
-            16.5,
-            52.0,
+            3.0,
+            y,
+            58.0,
             cell,
             m.primary_highlight,
         );
@@ -538,31 +543,39 @@ pub fn draw_digital_duo(pixmap: &mut Pixmap, transform: Transform, input: &TrayR
         let mut accent = Paint::default();
         accent.set_color(m.primary_color);
         accent.anti_alias = true;
-        fill_rounded_rect(pixmap, transform, 12.0, 49.0, 40.0, 4.5, 2.2, &accent);
+        fill_rounded_rect(pixmap, transform, 5.0, 53.5, 54.0, 6.0, 3.0, &accent);
     } else {
         let top_text = format_tray_digits(m.cpu_display_temp, Some(m.primary_usage));
         let bot_text = format_tray_digits(m.gpu_display_temp, m.secondary_usage);
 
-        // Left vertical indicator pills (CPU top, GPU bottom)
+        // Left vertical indicator pills (CPU top, GPU bottom), tight to edge
         let mut top_dot = Paint::default();
         top_dot.set_color(m.primary_color);
         top_dot.anti_alias = true;
-        fill_rounded_rect(pixmap, transform, 7.5, 10.5, 4.2, 18.0, 2.1, &top_dot);
+        fill_rounded_rect(pixmap, transform, 3.0, 4.0, 4.2, 25.0, 2.1, &top_dot);
 
         let mut bot_dot = Paint::default();
         bot_dot.set_color(m.secondary_color);
         bot_dot.anti_alias = true;
-        fill_rounded_rect(pixmap, transform, 7.5, 35.5, 4.2, 18.0, 2.1, &bot_dot);
+        fill_rounded_rect(pixmap, transform, 3.0, 35.0, 4.2, 25.0, 2.1, &bot_dot);
 
-        let top_cell = if top_text.len() >= 3 { 2.8 } else { 3.2 };
-        let bot_cell = if bot_text.len() >= 3 { 2.8 } else { 3.2 };
+        let (top_cell, top_y) = if top_text.len() >= 3 {
+            (3.65, 5.6)
+        } else {
+            (4.35, 3.5)
+        };
+        let (bot_cell, bot_y) = if bot_text.len() >= 3 {
+            (3.65, 36.5)
+        } else {
+            (4.35, 34.4)
+        };
         draw_digits(
             pixmap,
             transform,
             &top_text,
-            14.0,
-            10.0,
-            43.0,
+            9.0,
+            top_y,
+            52.5,
             top_cell,
             m.primary_highlight,
         );
@@ -570,9 +583,9 @@ pub fn draw_digital_duo(pixmap: &mut Pixmap, transform: Transform, input: &TrayR
             pixmap,
             transform,
             &bot_text,
-            14.0,
-            35.0,
-            43.0,
+            9.0,
+            bot_y,
+            52.5,
             bot_cell,
             m.secondary_highlight,
         );
@@ -584,8 +597,8 @@ pub fn draw_minimal_orb(pixmap: &mut Pixmap, transform: Transform, input: &TrayR
     let m = resolve_metrics(input);
     let chrome = taskbar_chrome(input.taskbar_theme);
 
-    // Subtle dark circular backdrop so the orb stays crisp on any wallpaper/taskbar
-    if let Some(bg) = PathBuilder::from_circle(32.0, 32.0, 28.5) {
+    // Full-bleed circular backdrop reaching all 4 edges of the tray icon slot
+    if let Some(bg) = PathBuilder::from_circle(32.0, 32.0, 32.0) {
         let mut p = Paint::default();
         p.set_color(chrome.badge_bg);
         p.anti_alias = true;
@@ -597,7 +610,7 @@ pub fn draw_minimal_orb(pixmap: &mut Pixmap, transform: Transform, input: &TrayR
     } else {
         ((m.primary_usage + m.secondary_usage.unwrap_or(0.0)) * 0.5) / 100.0
     };
-    let orb_r = 15.0 + combined_load.clamp(0.0, 1.0) * 9.5; // 15..24.5
+    let orb_r = 21.0 + combined_load.clamp(0.0, 1.0) * 8.5; // 21.0..29.5
 
     if m.single_mode {
         fill_orb_half(
@@ -616,7 +629,7 @@ pub fn draw_minimal_orb(pixmap: &mut Pixmap, transform: Transform, input: &TrayR
         fill_orb_half(
             pixmap,
             transform,
-            31.2,
+            31.0,
             32.0,
             orb_r,
             PI * 0.5,
@@ -627,7 +640,7 @@ pub fn draw_minimal_orb(pixmap: &mut Pixmap, transform: Transform, input: &TrayR
         fill_orb_half(
             pixmap,
             transform,
-            32.8,
+            33.0,
             32.0,
             orb_r,
             -PI * 0.5,
@@ -637,23 +650,23 @@ pub fn draw_minimal_orb(pixmap: &mut Pixmap, transform: Transform, input: &TrayR
         );
     }
 
-    // Fine outer halo ring
-    if let Some(ring) = PathBuilder::from_circle(32.0, 32.0, 27.5) {
+    // Fine outer halo ring flush with the full-bleed circular boundary
+    if let Some(ring) = PathBuilder::from_circle(32.0, 32.0, 30.8) {
         let mut p = Paint::default();
         p.set_color(chrome.badge_border);
         p.anti_alias = true;
         let stroke = Stroke {
-            width: 2.0,
+            width: 1.8,
             ..Stroke::default()
         };
         pixmap.stroke_path(&ring, &p, &stroke, transform, None);
     }
 
     // Soft bright inner breath core
-    let core_r = 4.0 + combined_load.clamp(0.0, 1.0) * 3.5;
+    let core_r = 5.0 + combined_load.clamp(0.0, 1.0) * 4.0;
     if let Some(core) = PathBuilder::from_circle(32.0, 32.0, core_r) {
         let mut p = Paint::default();
-        p.set_color(Color::from_rgba8(255, 255, 255, 235));
+        p.set_color(Color::from_rgba8(255, 255, 255, 240));
         p.anti_alias = true;
         pixmap.fill_path(&core, &p, FillRule::Winding, transform, None);
     }

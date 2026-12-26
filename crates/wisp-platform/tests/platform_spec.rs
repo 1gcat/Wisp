@@ -1,7 +1,10 @@
 use std::path::Path;
 
 use wisp_core::model::ResolvedTheme;
-use wisp_platform::autostart::format_autostart_command;
+use wisp_platform::autostart::{
+    command_has_minimized_flag, format_autostart_command, is_startup_approved_bytes,
+};
+use wisp_platform::query_tray_icon_size;
 use wisp_platform::shell::{InstallerLaunchResult, launch_installer, validate_external_url};
 use wisp_platform::theme::{apply_tray_menu_theme, query_system_themes};
 
@@ -59,6 +62,37 @@ fn autostart_command_quotes_spaces_and_handles_minimized_flag() {
         format_autostart_command(exe, true),
         r#""C:\Program Files\Wisp\Wisp.exe" --minimized"#
     );
+    assert!(command_has_minimized_flag(
+        r#""C:\Program Files\Wisp\Wisp.exe" --minimized"#
+    ));
+    assert!(!command_has_minimized_flag(
+        r#""C:\Program Files\Wisp\Wisp.exe""#
+    ));
+    assert!(!command_has_minimized_flag(
+        r#""C:\Program Files\Wisp--minimized\Wisp.exe""#
+    ));
+}
+
+#[test]
+fn startup_approved_bytes_distinguish_enabled_and_disabled_entries() {
+    // Windows Task Manager / Settings stores a 12-byte REG_BINARY where an even first byte
+    // (0x02 / 0x06) means enabled and an odd first byte (0x03 / 0x07 / 0x01) means disabled.
+    let enabled_standard = [0x02, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+    let enabled_alt = [0x06, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+    let disabled_standard = [0x03, 0, 0, 0, 0x10, 0x20, 0, 0, 0, 0, 0, 0];
+    let disabled_alt = [0x07, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+
+    assert!(is_startup_approved_bytes(&enabled_standard));
+    assert!(is_startup_approved_bytes(&enabled_alt));
+    assert!(is_startup_approved_bytes(&[]));
+    assert!(!is_startup_approved_bytes(&disabled_standard));
+    assert!(!is_startup_approved_bytes(&disabled_alt));
+}
+
+#[test]
+fn query_tray_icon_size_returns_valid_windows_metric() {
+    let size = query_tray_icon_size();
+    assert!((16..=128).contains(&size), "unexpected tray size: {size}");
 }
 
 #[test]
