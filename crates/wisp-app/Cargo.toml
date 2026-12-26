@@ -9,6 +9,10 @@ repository.workspace = true
 description = "Wisp native CPUI desktop hardware monitor"
 publish = false
 
+[lib]
+name = "wisp_app"
+path = "src/lib.rs"
+
 [[bin]]
 name = "Wisp"
 path = "src/main.rs"
@@ -24,7 +28,6 @@ portable = ["wisp-core/portable"]
 anyhow.workspace = true
 cpui.workspace = true
 cpui-desktop.workspace = true
-cpui-icons.workspace = true
 parking_lot.workspace = true
 tokio = { workspace = true, features = ["rt-multi-thread", "sync", "time"] }
 tracing.workspace = true

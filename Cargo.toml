@@ -68,7 +68,6 @@ tiny-skia = "0.12.0"
 image = { version = "0.25.10", default-features = false, features = ["png"] }
 cpui = { version = "0.4.3", features = ["png"] }
 cpui-desktop = "0.4.3"
-cpui-icons = "0.4.3"
 cpui-test = "0.4.3"
 winresource = "0.1.34"
 
