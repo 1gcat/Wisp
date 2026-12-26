@@ -457,7 +457,7 @@ const fn en(key: TextKey) -> &'static str {
 const fn zh(key: TextKey) -> &'static str {
     match key {
         TextKey::AppName => "Wisp",
-        TextKey::AppTagline => "如缕轻盈的原生硬件监控",
+        TextKey::AppTagline => "轻量级原生硬件监控",
         TextKey::NavMonitor => "实时监控",
         TextKey::NavAppearance => "托盘与外观",
         TextKey::NavSensorsUpdates => "传感器与更新",
@@ -494,7 +494,7 @@ const fn zh(key: TextKey) -> &'static str {
             "高分抗锯齿程序化绘制，随 CPU / GPU 温度与使用率 5 阶段实时演变。"
         }
         TextKey::TrayStyleWispFlame => "灵息微芒",
-        TextKey::TrayStyleWispFlameDesc => "双流光丝带同步映射 CPU 与 GPU 负载和热阶",
+        TextKey::TrayStyleWispFlameDesc => "双光带同步显示 CPU 与 GPU 负载和温度",
         TextKey::TrayStyleThermalRing => "双环温仪",
         TextKey::TrayStyleThermalRingDesc => "外环 CPU、内环 GPU 同心精密弧形表盘",
         TextKey::TrayStyleDualBars => "双柱仪",
@@ -502,8 +502,8 @@ const fn zh(key: TextKey) -> &'static str {
         TextKey::TrayStyleDigitalDuo => "数显双读",
         TextKey::TrayStyleDigitalDuoDesc => "像素级对齐的上下双行实时温度/负载数显",
         TextKey::TrayStyleMinimalOrb => "极简灵珠",
-        TextKey::TrayStyleMinimalOrbDesc => "静谧无打扰双半圆微光点，随热载渐变流转",
-        TextKey::PreviewStageLabel => "预览热阶",
+        TextKey::TrayStyleMinimalOrbDesc => "简约双半圆光球，颜色与大小随温度和负载变化",
+        TextKey::PreviewStageLabel => "预览温度阶段",
         TextKey::TrayMetricModeLabel => "托盘聚焦",
         TextKey::MetricModeCpuAndGpu => "CPU + GPU",
         TextKey::MetricModeCpuOnly => "仅 CPU",

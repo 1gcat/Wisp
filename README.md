@@ -6,7 +6,7 @@
 
 <h1>Wisp</h1>
 
-<p><strong>Featherlight, native, zero-WebView Windows hardware telemetry — crafted in Rust 1.101 with <a href="https://crates.io/crates/cpui">CPUI</a>.</strong></p>
+<p><strong>Lightweight, native Windows hardware monitor built with Rust 1.101 and <a href="https://crates.io/crates/cpui">CPUI</a> — no WebView required.</strong></p>
 
 <p>
   <strong>English</strong> · <a href="README.zh-CN.md">简体中文</a>
@@ -51,16 +51,18 @@
 
 <br />
 
-> **Why "Wisp"?** A *wisp* is a slender, barely perceptible curl of mist or light. Hardware monitors should never steal the resources they measure — Wisp renders entirely on the CPU via **CPUI** (no WebView, no Electron, no idle GPU wakeups), drawing zero frames while resting in your Windows system tray.
+**Wisp** is a lightweight, native hardware monitor for Windows 10 and 11 that tracks CPU and GPU temperature and utilization in real time. Written in Rust with [CPUI](https://crates.io/crates/cpui), it renders its interface purely on the CPU without WebView, Electron, or a GPU rendering context. Hardware telemetry relies primarily on official Microsoft Windows APIs, avoiding bundled legacy kernel drivers.
+
+> **Why "Wisp"?** A *wisp* is a thin curl of smoke or mist. A hardware monitor should never become a burden on the system it measures — Wisp uses roughly 28 MB of memory at idle and stops drawing frames once minimized to the Windows system tray, staying out of the way in the background.
 
 ---
 
 ## Features
 
-- **Zero-GPU Native CPUI Interface** — Pure Rust immediate-mode software rendering (`cpui 0.4` + `cpui-desktop`) with ~28 MB idle memory footprint, crisp 270° thermal arc gauges, and live 60-second dual-series sparkline area charts.
-- **Official-First Windows Telemetry** — Built strictly on Microsoft official Windows APIs (PDH `% Processor Utility`, DXGI hardware adapter enumeration, WDDM `D3DKMTQueryAdapterInfo`, PDH `GPU Engine`, and official user-mode `nvml.dll`) with zero bundled vulnerable kernel drivers (never `WinRing0`).
-- **5 High-Precision Dynamic Tray Icon Styles** — 2× supersampled anti-aliased RGBA procedural icons (*Wisp Flame*, *Thermal Ring*, *Dual Bars*, *Digital Duo*, *Minimal Orb*) reacting smoothly across 5 thermal & utilization stages with Windows taskbar theme awareness.
-- **Bilingual & System-Native Theming** — Built-in **English** and **简体中文** (follows OS locale by default) plus **Light** (*Alabaster Mist*), **Dark** (*Obsidian Mist*), and **Follow System** with zero-polling Windows registry change detection (`RegNotifyChangeKeyValue`).
+- **Pure-CPU Native Interface** — Built with immediate-mode Rust software rendering (`cpui 0.4` + `cpui-desktop`) and no GPU context (~28 MB idle memory footprint), featuring 270° arc gauges and live 60-second dual-series area charts.
+- **Official-First Windows Telemetry** — Prioritizes official Microsoft Windows APIs (PDH `% Processor Utility`, DXGI hardware adapter enumeration, WDDM `D3DKMTQueryAdapterInfo`, and PDH `GPU Engine`) alongside official vendor user-mode libraries such as `nvml.dll`, with zero bundled vulnerable kernel drivers (never `WinRing0`).
+- **5 High-DPI Dynamic Tray Icon Styles** — 2× supersampled anti-aliased RGBA procedural icons (*Wisp Flame*, *Thermal Ring*, *Dual Bars*, *Digital Duo*, *Minimal Orb*) reacting across 5 thermal stages and CPU/GPU utilization levels, with automatic Windows taskbar contrast adaptation.
+- **Bilingual & System-Native Theming** — Built-in **English** and **简体中文** (follows OS locale by default) plus **Light** (*Alabaster Mist*), **Dark** (*Obsidian Mist*), and **Follow System** modes, driven by event-based Windows registry notifications (`RegNotifyChangeKeyValue`) without polling.
 - **Installed & Portable Editions** — Installed builds store config and rolling logs in `%USERPROFILE%\.Wisp`; Portable builds keep all data right beside `Wisp.exe`.
 - **Verified Auto-Updater** — Checks static HTTPS `latest.json` on startup (toggleable). Installed builds support streaming download + SHA-256 verification + silent Inno Setup handoff; Portable builds jump directly to the new release download.
 
@@ -68,7 +70,7 @@
 
 ## Theme Showcase
 
-Wisp pairs two bespoke palettes — **Obsidian Mist** (Dark) and **Alabaster Mist** (Light) — with automatic Windows theme synchronization:
+Wisp includes two built-in palettes — **Obsidian Mist** (Dark) and **Alabaster Mist** (Light) — with manual switching and automatic Windows theme synchronization:
 
 <table>
   <tr>
@@ -87,7 +89,7 @@ Wisp pairs two bespoke palettes — **Obsidian Mist** (Dark) and **Alabaster Mis
 
 ## Dynamic Tray Styles
 
-Switch styles instantly from the **Tray & Style** gallery or directly from the system tray context menu. Every style adapts smoothly across **Cool → Normal → Warm → Hot → Critical** thermal stages and CPU/GPU utilization intensity:
+Preview any thermal stage live in the **Tray & Style** tab or switch styles directly from the system tray context menu. Every style adapts across five thermal stages (**Cool → Normal → Warm → Hot → Critical**) and CPU/GPU utilization:
 
 <div align="center">
   <img src="docs/images/tray-styles.png" alt="Wisp 5 Dynamic Tray Icon Styles across 5 Thermal Stages" width="880" />
@@ -95,11 +97,11 @@ Switch styles instantly from the **Tray & Style** gallery or directly from the s
 
 | Style | Description |
 | :--- | :--- |
-| **Wisp Flame** | Signature dual ascending luminous ribbons (CPU left, GPU right); height reflects load, hue shifts across thermal stages with an ember crest spark when warm. |
-| **Thermal Ring** | Concentric Swiss-instrument 270° arc gauges (outer CPU, inner GPU) with a central thermal status core. |
-| **Dual Bars** | High-contrast split vertical telemetry pillars with peak caps — sharp and readable even on 100% DPI 16 px taskbars. |
-| **Digital Duo** | Pixel-aligned dual-row numeric telemetry badge with colored CPU/GPU thermal stage anchors. |
-| **Minimal Orb** | Calm, distraction-free Zen split orb that gently expands and warms as load and temperatures climb. |
+| **Wisp Flame** | Dual flame-shaped ribbons (CPU left, GPU right); height reflects load, color follows thermal stages, and a top spark indicator appears at Warm and above. |
+| **Thermal Ring** | Concentric 270° arc gauges (outer CPU, inner GPU) with a central dot reflecting the peak thermal stage. |
+| **Dual Bars** | High-contrast split vertical bars with bright top highlights — sharp and legible even on 100% DPI 16 px taskbars. |
+| **Digital Duo** | Pixel-aligned dual-row live numeric display (CPU top, GPU bottom) with thermal-stage color bars on the left. |
+| **Minimal Orb** | Minimalist split orb (CPU left, GPU right) whose color tracks thermal stages while its radius and inner dot expand with load. |
 
 ---
 
